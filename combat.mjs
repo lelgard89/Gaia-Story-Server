@@ -42,7 +42,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    if(zone===1)continue;
    for(let base=1;base<map.platforms.length;base+=3){
     const i=base+Math.floor((base-1)/3)%3,f=map.platforms[i],x=(f[0]+f[1])/2,level=[2,0,3,9,15][zone],hp=zone===0?55:60+level*7;
-    enemies.push({id:enemies.length+1,zone,species:2,name:zone===0?'Canopy Dewflutter':'Canopy Watcher',level,maxhp:hp,hp,damage:zone===0?5:6+level,speed:76,aggro:155,material:3,x,home:x,y:f[2],left:f[0]+12,right:f[1]-12,exploreOnly:true,elite:zone!==0,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+    enemies.push({id:enemies.length+1,zone,species:2,name:['Canopy Dewflutter','Village Watcher','Reach Amberwing','Moonwillow Wisp','Prism Cavewing'][zone],level,maxhp:hp,hp,damage:zone===0?5:6+level,speed:76,aggro:155,material:3,x,home:x,y:f[2],left:f[0]+12,right:f[1]-12,exploreOnly:true,elite:zone!==0,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
    }
   }
   for(const b of BOSSES)enemies.push({id:enemies.length+1,...b,home:b.x, y:GROUND,maxhp:b.hp,speed:95,aggro:235,material:6,boss:true,exploreOnly:true,elite:true,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});

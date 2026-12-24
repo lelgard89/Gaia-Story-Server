@@ -1,0 +1,126 @@
+GAIA STORY ALPHA v0.0.23 — WORLD EXPLORATION 2.0
+================================================
+Install BOTH the new GameMaker project and the server update.
+
+RAILWAY / GITHUB
+1. Ask active players to log out. Back up world.json from the attached
+   Railway volume. Keep your current service, volume, domain, GAIA_DATA
+   mount path, GAIA_INVITES and HOST=0.0.0.0. Do not upload the database,
+   invitations or node_modules to GitHub.
+2. Extract this ZIP. Upload or replace all EIGHT files in the ROOT of
+   the existing Gaia-Story-Server GitHub repository in ONE commit:
+       server.mjs
+       combat.mjs
+       progression.mjs
+       catalog.mjs
+       exploration.mjs
+       remember.mjs
+       package.json
+       package-lock.json
+   exploration.mjs and remember.mjs are new required modules.
+3. Let Railway redeploy. Keep the existing assigned PORT and npm start
+   (node server.mjs), Node.js 20 or later. No new realm is required.
+4. Check the deployment logs:
+   Gaia Online Alpha v0.0.23 World Exploration 2.0 (network 3 / 60 Hz / 15 Hz WebSocket)
+   listening at http://0.0.0.0:8080
+   The actual port may vary. Visit:
+   https://gaia-story-server-production.up.railway.app/health
+   Expected: ok:true, combatVersion:2, worldVersion:1,
+   explorationVersion:1, rememberLogin:true, websocket:true.
+5. Import the v23 YYZ into GameMaker as a new project, run and test a
+   Windows build. Existing accounts, saved characters, equipment,
+   materials, levels, XP, gold and local gameplay are retained.
+   Quest/discovery fields initialize automatically on first expanded
+   entry. Existing v22 clients may still use flat-region gameplay.
+
+SAVED LOGIN / AUTO LOGIN
+   In the realm Sign In or Create Account panel, check Save login before
+   entering your credentials. Check Auto login if desired. On your next
+   visit, Use saved login signs in without re-entering your password.
+   With Auto login enabled, selecting Online Alpha automatically checks
+   the official realm and signs in when it is ready. It stops at character
+   selection, not automatic world entry. Toggle Auto login or Forget
+   saved login from the login screen or character selection.
+   No password is saved. A random 256-bit remembered-device token and
+   username are stored in the local game's INI file, not an encrypted
+   Windows credential vault. Only enable this on a trusted device.
+   Server stores only a SHA-256 digest, not the raw device token. A token
+   has an absolute 30-day expiry, rotates on every saved sign-in, and
+   cannot be replayed. One remembered device per account is supported.
+   A fresh password sign-in replaces/revokes the previous remembered
+   device. Explicit Sign out and Forget saved login revoke the token.
+   If the network is unavailable when forgetting, local data is cleared;
+   sign in with password to revoke any remaining server-side token.
+   If a token expires or the rotated response is lost, sign in normally.
+   Existing 12-hour world sessions and the invitation system are unchanged.
+
+CONTROLS
+   A/D or Left/Right: move        Space: jump (also exits ladder/rope)
+   W/S or Up/Down: climb         F: talk, portal or waystone
+   Z: basic attack                1-6: abilities
+   K: class and skills            I: inventory
+   J: quest journal               M: world atlas
+   Click minimap: open atlas      E: collect personal loot
+   Q/Y: health/mana tonic         R: respawn
+   Enter: region chat             Esc: close menu or leave world
+   Right-click hotbar to rearrange abilities.
+
+EXPLORATION
+   Five existing regions now have 60 elevated one-way platforms, 40
+   ladders and 20 ropes. Elevated creatures and elite enemies reuse
+   existing Gaia Story sprites. Physics is server-owned at 60 Hz with
+   local prediction; previous flat-world movement and jump logic remains
+   as a compatibility fallback for older servers. The server checkpoints
+   horizontal position and re-enters a character on the ground.
+   Six NPCs provide dialogue, merchant access and class training. F near
+   Aster in Crystal Glade starts the first quests. Nine persistent
+   quests include kills, material collection, discovery and world bosses.
+   Accept / turn in at the named NPC. J opens the quest journal and
+   tracking; quest rewards can only be claimed once.
+   Visit Kael (near x=850, Lumenbrook) for class choice and advancement
+   at levels 5, 10 and 25 as applicable. Skill rank training remains
+   available from the skill book.
+   Discover each region's waystone at x=320. Press F nearby to open
+   travel/rest options; fast travel requires discovered origin and
+   destination, and being out of combat. The Glade and Lumenbrook
+   waystones allow healing and binding respawn. New characters default
+   to Crystal Glade. Existing characters keep their region/position
+   until death or travel. Death still preserves inventory, gold and XP.
+   World bosses: Thorn Regent (Springleaf Reach), Willowheart
+   (Moonwillow Forest), Prism Sentinel (The Hollow). Large telegraphed
+   attacks can be dodged; low HP increases attack radius/frequency.
+   Contributors receive shared XP/gold and a guaranteed Rare original
+   gear item where inventory space allows. Bosses respawn after 90s.
+   Boss visuals reuse tinted/scaled original monster artwork; rare gear
+   uses the existing catalog, not bespoke boss-only equipment.
+   The weather/lighting is cosmetic and low graphics limits its cost.
+   Realm capacity remains 25. New quests, waystones, platforms, elevated
+   enemies and bosses require the v23 client. Older clients receive
+   only their compatible gameplay, not the new traversal features.
+
+LOCAL VALIDATION (temporary data only, not live)
+   npm ci
+   node test-exploration.mjs
+   node test-explore-wire.mjs
+   node test-progression.mjs
+   node test-world-wire.mjs
+   node test-combat.mjs
+   node test-combat-wire.mjs
+   node test-foundation.mjs
+   node test-legacy.mjs
+   node test-network.mjs
+
+   Server rules and local HTTP/WebSocket integration passed, including
+   token rotation across restarts, logout/forget/password revocation,
+   quest persistence and authoritative climb/jump input. Simulated
+   client geometry matched server physics at 10–120 FPS and earlier
+   movement/networking regressions passed. The actual GameMaker
+   compiler, Windows rendering and live Railway deployment have not
+   been tested here. Test the new project before publishing to itch.io.
+
+v0.0.24 incremental world polish preview
+- Client adds regional signposts and Crystal Glade beginner guidance.
+- Server gives elevated enemies region-specific names; existing sprites/stats retained.
+- No new region, tutorial progression, or protocol change in this preview.
+- Existing v23 installation instructions apply. Back up persistent data before deployment.
+- Current unit tests exploration, progression and combat passed. Wire tests blocked by unavailable ws dependency in build environment. GameMaker compilation and live deployment unverified.
