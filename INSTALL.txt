@@ -1,15 +1,15 @@
-GAIA STORY ALPHA v0.0.25 — WORLD EXPANSION & NEW PLAYER EXPERIENCE
+GAIA STORY ALPHA v0.0.26 — WANDERER JOURNEY
 =================================================================
-Install the matching client and server together. v25 uses worldVersion=2
-and explorationVersion=2 because world geometry and quest records changed.
+Install the matching client and server together. v26 uses worldVersion=3
+and explorationVersion=3 because world geometry and quest records changed.
 
 RAILWAY / GITHUB
-1. Ask testers to log out. Back up the current repository, the v24 client,
+1. Ask testers to log out. Back up the current repository, the v25 client,
    and world.json from your existing Railway persistent volume. Preserve
    the service, domain, volume mount, GAIA_DATA, GAIA_INVITES, HOST=0.0.0.0,
    existing assigned PORT and other environment variables. Do not upload
    world.json, invitation secrets, node_modules, or a replacement database.
-2. Extract Gaia_Story_Server_v25_Update.zip. In the existing server GitHub
+2. Extract Gaia_Story_Server_v26_Update.zip. In the existing server GitHub
    repository's root, replace the nine runtime files in ONE commit:
       server.mjs
       combat.mjs
@@ -17,38 +17,38 @@ RAILWAY / GITHUB
       catalog.mjs
       exploration.mjs
       remember.mjs
-      world.mjs                  (NEW — REQUIRED)
+      world.mjs                  (REQUIRED)
       package.json
       package-lock.json
    The test scripts and release notes may be uploaded too. Do not create
    another Railway service. Keep the startup command npm start (Node >=20).
 3. Let Railway redeploy. Check the log for:
-   Gaia Online Alpha v0.0.25 World Expansion (network 3 / 60 Hz / 15 Hz WebSocket)
+   Gaia Online Alpha v0.0.26 Wanderer Journey (network 3 / 60 Hz / 15 Hz WebSocket)
    Check https://gaia-story-server-production.up.railway.app/health
-   Expected: ok:true, release:"0.0.25", regions:11, worldVersion:2,
-   explorationVersion:2, combatVersion:2, rememberLogin:true, websocket:true.
-   Do not connect using the old v24 client: it deliberately receives an
+   Expected: ok:true, release:"0.0.26", regions:11, worldVersion:3,
+   explorationVersion:3, combatVersion:2, rememberLogin:true, websocket:true.
+   Do not connect using the old v25 client: it deliberately receives an
    update-required response instead of mismatched collision geometry.
-4. Import Gaia_Story_Alpha_v25.yyz into GameMaker. Run a Windows debug build
+4. Import Gaia_Story_Alpha_v26.yyz into GameMaker. Run a Windows debug build
    first. The original project identity and local save names are retained.
-   The title screen and Windows version now display 0.0.25.
+   The title screen and Windows version now display 0.0.26.
 5. Sign in to your existing realm and use the checklist below.
 
 SAVE MIGRATION
-Existing five region IDs, original quest IDs 0–8, classes, appearances,
+All 11 existing region IDs, original quest IDs 0–26, classes, appearances,
 inventory, materials, skill ranks, XP, gold, account password hashes,
 remembered-device token records, and used invitations are retained.
 Existing characters keep their saved region and X coordinate (vertical
 position re-enters on the ground as before) and are not forced to tutorial.
-New characters created by the v25 client start in Dawnpetal Sanctuary.
+All newly created characters start as Wanderers in Dawnpetal Sanctuary.
 Quest/discovery arrays extend lazily and existing values are preserved.
-Rollback: stop the new service before restoring the v24 server AND the
+Rollback: stop the new service before restoring the v25 server AND the
 pre-upgrade database backup. Backing up both is important: the old client
 does not understand new map IDs, quest records or extended world widths.
 Only restore a backup if necessary; post-upgrade progress would be lost.
 
 ACADEMY
-- Mira at x480: accept Trail Basics; walk 150 px, jump, climb ladder
+- Mira at x480: Trail Basics automatically begins; walk 150 px, jump, climb ladder
   at x1030 (W), then rope at x1160 (W). Return to Mira (F).
 - Tarin at x760: defeat 3 practice creatures east of x1650, then
   collect 2 personal drops with E. Return to Tarin for each quest.
@@ -60,6 +60,14 @@ ACADEMY
   Skipping does not grant the graduation reward. The sanctuary is
   inaccessible after leaving; death inside the active tutorial respawns
   safely at its waystone. Completed objectives persist on the server.
+
+CLASS AND TALENTS
+- All new characters remain Wanderer until level 20. After leaving the
+  academy, visit Kael at Lumenbrook x850 and choose a permanent class.
+- New class advancements at 30 and 50; existing classes retain old gates.
+- K opens Abilities, Talent tree and Class path. Each four levels awards
+  one passive talent point; spend it on a node once its prerequisites are met.
+- I opens the new bag; select an item or equipment slot before an action.
 
 TRAVEL
 Main route: Crystal Glade -> Lumenbrook Village -> Springleaf Reach ->
@@ -81,7 +89,7 @@ CONTROLS
  Enter = region chat; Esc = close panel or exit world
  Right-click hotbar to rearrange abilities.
  J: All / Active / Available / Complete, cycle quest type, Previous/Next,
- select a quest and Track or Stop tracking. Daily Glade Patrol resets at
+ select a quest and Track or Stop tracking. Daily patrols reset at
  midnight UTC, not based on the player's local clock.
 
 SAVED LOGIN
@@ -96,10 +104,10 @@ npm ci
 npm test
 Optional client logic simulation: extract the YYZ into ../game (or set
 GAIA_CLIENT_DIR to the extracted client directory) then run:
-node test-client-v25.mjs
+node test-client-v26.mjs
 These tests use local temporary data, not your Railway database.
 
-See Gaia_Story_v25_Changelog_and_Testing.txt for the feature list and
+See Gaia_Story_v26_Changelog_and_Testing.txt for the feature list and
 manual GameMaker/Railway test checklist. Actual Windows GameMaker
 compilation, visual rendering, and live Railway deployment remain to
 be verified by the owner. No new player data or deployment was performed

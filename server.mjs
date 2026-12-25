@@ -92,7 +92,7 @@ async function body(req){
 }
 const validArray=(v,limits)=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=limits[i]);
 function health(){
- return {ok:true,release:'0.0.25',regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
+ return {ok:true,release:'0.0.26',regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
   population:players.size,capacity:LIMIT,connections:peers.size,maintenance:maintenance||closing,
   maintenanceMessage:maintenance||closing?(closing?'Realm restarting. Please reconnect shortly.':MAINTENANCE_MESSAGE):'',uptimeSeconds:Math.floor(process.uptime())};
 }
@@ -115,7 +115,7 @@ function ensurePlayer(user,slot,resume,expanded=false,explore=false){
  const a=db.accounts[user];
  if(!Number.isInteger(slot)||!a?.characters[slot])return error('Choose an online character.');
  const p=players.get(user);
- if(!expanded&&(a.characters[slot].tutorial?.status&&a.characters[slot].tutorial.status!=="legacy"||a.characters[slot].position?.x>2570||(p&&zoneOf(p)!==0)||ZONES.findIndex(z=>z.name===a.characters[slot].position?.world)>0))return error('Update to Gaia Story v0.0.25 to enter this region.',409);
+ if(!expanded&&(a.characters[slot].tutorial?.status&&a.characters[slot].tutorial.status!=="legacy"||a.characters[slot].position?.x>2570||(p&&zoneOf(p)!==0)||ZONES.findIndex(z=>z.name===a.characters[slot].position?.world)>0))return error('Update to Gaia Story v0.0.26 to enter this region.',409);
  if(resume&&p){
   if(p.expanded!==expanded||p.explore!==explore)return error("Client version changed. Leave the realm and rejoin.",409);
   if(p.slot!==slot)return error('Another character is already active. Return to character selection.',409);
@@ -190,16 +190,16 @@ const server=http.createServer(async(req,res)=>{
   if(req.url==='/logout'){remove(s.user);sessions.delete(s.key);const revoked=revokeRemember(a);if(dirty||revoked)save();return sendJson(res,{ok:true});}
   if(req.url==='/leave'){remove(s.user);if(dirty)save();return sendJson(res,{ok:true,characters:a.characters.map(envelope)});}
   if(req.url==='/create'){
-   if(b.worldVersion!==undefined&&b.worldVersion!==WORLD_VERSION)return deny(res,'Update Gaia Story to v0.0.25.',409);
+   if(b.worldVersion!==undefined&&b.worldVersion!==WORLD_VERSION)return deny(res,'Update Gaia Story to v0.0.26.',409);
    if(maintenance||closing)return deny(res,'Realm under maintenance.',503);
    if(a.characters.length>=3)return deny(res,'All online character slots are used.');
    if(!safe(b.name)||!Number.isInteger(b.job)||b.job<0||b.job>5||!validArray(b.look,[3,23,11,15,3,3])||!validArray(b.extra,[3,5,11,7,11,19,15]))return deny(res,'Invalid character name or appearance.');
    if(Object.values(db.accounts).some(ac=>ac.characters.some(c=>c.name.toLowerCase()===b.name.toLowerCase())))return deny(res,'Character name already taken.',409);
-   a.characters.push({name:b.name,job:b.job,look:b.look,extra:b.extra,level:1,xp:0,gold:0,...(b.worldVersion===WORLD_VERSION?{tutorial:{status:'active'},position:{world:ZONES[5].name,x:320,dir:1}}:{})});save();
+   a.characters.push({name:b.name,job:0,classPath:"v26",look:b.look,extra:b.extra,level:1,xp:0,gold:0,tutorial:{status:"active",autoGuide:true},position:{world:ZONES[5].name,x:320,dir:1}});save();
    return sendJson(res,{ok:true,characters:a.characters.map(envelope)});
   }
   if(req.url==='/join'||req.url==='/resume'){
-   if((b.worldVersion!==undefined||b.explorationVersion!==undefined)&&(b.worldVersion!==WORLD_VERSION||b.explorationVersion!==EXPLORE_VERSION))return deny(res,'Update both Gaia Story and the Railway realm to v0.0.25.',409);
+   if((b.worldVersion!==undefined||b.explorationVersion!==undefined)&&(b.worldVersion!==WORLD_VERSION||b.explorationVersion!==EXPLORE_VERSION))return deny(res,'Update both Gaia Story and the Railway realm to v0.0.26.',409);
    const entry=ensurePlayer(s.user,b.slot,req.url==='/resume',b.worldVersion===WORLD_VERSION,b.explorationVersion===EXPLORE_VERSION);if(!entry.ok)return deny(res,entry.message,entry.status);
    return sendJson(res,{...snapshot(s.user),resumed:entry.resumed,websocket:true});
   }
@@ -262,7 +262,7 @@ wss.on('connection',ws=>{
     if(b.type!=='auth'){ws.close(4003,'Authentication required');return;}
     const session=sessionForToken(b.token);
     if(!session){sendWS(ws,{type:'error',ok:false,code:'session_expired',message:'Session expired. Sign in again.'});ws.close(4001,'Session expired');return;}
-    if((b.worldVersion!==undefined||b.explorationVersion!==undefined)&&(b.worldVersion!==WORLD_VERSION||b.explorationVersion!==EXPLORE_VERSION)){sendWS(ws,{type:'error',ok:false,code:'join_failed',message:'Update to Gaia Story v0.0.25.'});ws.close(4003,'Update required');return;}
+    if((b.worldVersion!==undefined||b.explorationVersion!==undefined)&&(b.worldVersion!==WORLD_VERSION||b.explorationVersion!==EXPLORE_VERSION)){sendWS(ws,{type:'error',ok:false,code:'join_failed',message:'Update to Gaia Story v0.0.26.'});ws.close(4003,'Update required');return;}
     const entry=ensurePlayer(session.user,b.slot,true,b.worldVersion===WORLD_VERSION,b.explorationVersion===EXPLORE_VERSION);
     if(!entry.ok){sendWS(ws,{type:'error',ok:false,code:'join_failed',message:entry.message});ws.close(4003,'Cannot join');return;}
     closePeer(session.user,1000,'Connection replaced');ws.user=session.user;ws.key=session.key;peers.set(ws.user,ws);clearTimeout(authTimer);
@@ -313,7 +313,7 @@ setInterval(()=>{
  for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue;}ws.alive=false;try{ws.ping();}catch{ws.terminate();}}
 },10000).unref();
 setInterval(()=>console.log('Gaia realm:',JSON.stringify({population:players.size,connections:peers.size,capacity:LIMIT,uptimeSeconds:Math.floor(process.uptime())})),60000).unref();
-server.listen(PORT,HOST,()=>console.log('Gaia Online Alpha v0.0.25 World Expansion (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
+server.listen(PORT,HOST,()=>console.log('Gaia Online Alpha v0.0.26 Wanderer Journey (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
 function shutdown(){
  if(closing)return;closing=true;checkpointAll();if(dirty)save();
  for(const ws of wss.clients){sendWS(ws,{type:'maintenance',message:'Realm restarting. Please reconnect shortly.'});try{ws.close(1012,'Realm restarting');}catch{ws.terminate();}}

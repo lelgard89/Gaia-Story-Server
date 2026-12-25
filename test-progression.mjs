@@ -14,14 +14,16 @@ for(let j=0;j<6;j++){
  action(p,'unequip',0);assert.equal(p.c.rpg.inventory[30],1);assert.equal(p.c.rpg.gear[0],-1);
  p.hp=initialHP-50;action(p,'use',80);assert.equal(p.c.rpg.inventory[80],4);assert.equal(p.hp,initialHP-15);
  action(p,'train',0);assert.equal(p.c.rpg.ranks[0],2);assert.equal(points(p.c),23);
- action(p,'advance');assert.equal(p.c.rpg.tier,1);assert.equal(p.c.rpg.ranks[4],1);
- action(p,'advance');assert.equal(p.c.rpg.tier,2);assert.equal(p.c.rpg.ranks[5],1);
+ if(j===0){action(p,'advance');assert.equal(p.c.rpg.tier,0); // A legacy advanced Wanderer retains both abilities.
+  p.c.rpg.tier=2;p.c.rpg.ranks[4]=1;p.c.rpg.ranks[5]=1;
+ }else{action(p,'advance');assert.equal(p.c.rpg.tier,1);assert.equal(p.c.rpg.ranks[4],1);
+ action(p,'advance');assert.equal(p.c.rpg.tier,2);assert.equal(p.c.rpg.ranks[5],1);}
  for(const id of [4,5]){now+=10000;p.mp=200;p.combo=5;p.hp=100;for(const e of combat.enemies){if(e.zone===0){e.hp=e.maxhp;e.state='idle';}}combat.apply(p,{skill:id},now);assert.equal(p.attackSkill,id,SKILLS[j][id].name);assert.ok(combat.snapshot(p.user,now).events.some(e=>e.kind==='skill'&&e.skill===id));}
 }
 const novice=add('novice',0,1);
 action(novice,'advance');assert.equal(novice.c.rpg.tier,0);
 action(novice,'train',0);assert.equal(novice.c.rpg.ranks[0],1);
-now+=1000;combat.apply(novice,{skill:4},now);assert.equal(novice.attackSkill,-1);novice.c.level=5;
+now+=1000;combat.apply(novice,{skill:4},now);assert.equal(novice.attackSkill,-1);novice.c.level=19;action(novice,'class',2);assert.equal(novice.c.job,0);novice.c.level=20;
 action(novice,'class',2);assert.equal(novice.c.job,2);assert.equal(novice.c.rpg.inventory[0],1);assert.equal(novice.c.rpg.gear[3],6);
 action(novice,'class',1);assert.equal(novice.c.job,2);
 action(novice,'travel',1);assert.equal(novice.zone,0);

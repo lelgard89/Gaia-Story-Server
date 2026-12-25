@@ -1,0 +1,131 @@
+GAIA STORY ALPHA 0.0.26 — WANDERER JOURNEY
+=========================================
+The client and Railway server are a matched release. Online Alpha is the
+focus of this update. This is an original Gaia Story expansion; the game
+retains its own existing artwork, sounds, characters and world identity.
+
+WHAT'S NEW
+----------
+Dawnpetal Sanctuary / guided academy
+* Every newly created realm character begins as a level-1 Wanderer in the
+  sanctuary, regardless of a client-supplied class.
+* Trail Basics starts automatically. A persistent six-lesson HUD shows
+  current progress, checked movement controls and the next instructor.
+* World-space training signs and an offscreen direction marker guide
+  players through walking, jumping, climbing, fighting, looting,
+  equipment, ability casting and graduation.
+* Server validates all objectives and persists them across disconnects.
+* Experienced players can still explicitly skip at Mira, without lesson
+  or graduation rewards. No new character starts directly in the glade.
+* Existing characters keep their current tutorial status and location.
+
+Wanderer class progression
+* Wanderers choose Warrior, Mage, Ranger, Rogue or Cleric at level 20,
+  after graduation or confirmed skip, while standing near mentor Kael
+  (Lumenbrook Village, x850). A second click confirms the permanent choice.
+* Newly chosen classes advance at levels 30 and 50. Existing non-Wanderer
+  characters retain their class, existing ranks and previous 10/25 gates.
+* A newly chosen class starts its own ability kit; previously spent
+  ability-training points are available to spend again. Passive talents
+  and owned items are retained. An old Wanderer with unlocked advancement
+  abilities keeps those until selecting a class, but cannot advance further
+  as Wanderer. The local class-choice gate is also level 20; previously
+  saved local classes remain usable. Local tutorial and local skill,
+  specialization and inventory systems are otherwise preserved.
+
+Mastery & Class Path
+* Three tabs: Abilities, Talent tree and Class path.
+* Six inspectable ability cards with rank indicators, resource costs,
+  cooldowns, training and hotbar assignment.
+* Eight actual passive talents across offense and defense paths. Each has
+  up to three ranks, level and prerequisite checks, and a passive stat
+  effect. Earn one talent point per four levels, separately from SP.
+  Existing characters receive the unspent talent points appropriate to
+  their current level. Points and bonuses are server-owned and saved.
+* Class preview, progress toward level 20, mentor guidance and confirmation.
+* Original six class kits and existing online advancement skills retained.
+
+Adventurer inventory and world UI
+* Redesigned 28-cell bag grid, gear/potions/materials/merchant tabs,
+  item counts, rarity accents, page controls and catalog/level/rarity sorting.
+* Dedicated inspection panel with stat comparison, requirements, equip/use,
+  sell, buy, and explicit unequip actions.
+* Character preview and all 12 equipped slots; inspecting a slot no
+  longer immediately removes the equipment.
+* Unified navy-and-teal panels for skills, inventory, quests, atlas and
+  dialogue; refreshed HUD, hotbar, resources and tutorial guidance.
+* Existing chat, mini-map, networking diagnostics summary, PvE effects,
+  quest tracking, saved login and auto login remain.
+
+World contents
+* All 11 existing maps now contain additional side paths: 54 new ledges
+  and matching ladder/rope connectors (306 total elevated ledges).
+* Ten new themed field camps and NPC contacts, one in each non-tutorial
+  region. Original camp and landmark IDs are unchanged for saved characters.
+* 10 new discoverable points of interest; 15 total.
+* 20 new quests, for 47 total; nine new repeatable daily patrols (10 daily
+  quests total). Each new camp has a discovery and follow-up activity.
+* 356 enemies and bosses in the online realm, including 16 new elevated
+  encounters. The tutorial has additional training routes, with the
+  original safe starting school and practice area still intact.
+* Original sprites are reused in distinct regional scenery: colored camps,
+  mushrooms, lamps, crystal clusters, village props and ruin columns.
+  Existing map widths and portals are preserved.
+
+INSTALLATION
+------------
+1. Back up the current v25 client, your server repository, and live
+   world.json on the existing Railway persistent volume before deploying.
+2. Extract Gaia_Story_Server_v26_Update.zip into the EXISTING server
+   repository root and replace all included runtime files in one commit.
+   Keep the existing Railway service, domain, volume mount, environment
+   variables, invitations and npm start. Do not upload a new database.
+3. After deployment, /health must report release "0.0.26", regions 11,
+   worldVersion 3, explorationVersion 3, combatVersion 2.
+4. Import Gaia_Story_Alpha_v26.yyz in GameMaker. The project retains the
+   original internal project ID/name to preserve the local save identity.
+   Build and test Windows debug before sharing it with Alpha testers.
+5. Do not use the old v25 client with the v26 world; the changed protocol
+   explicitly requires this matching release.
+
+AUTOMATED VERIFICATION
+----------------------
+- All 12 server suites: complete tutorial, class gates, talent ranks,
+  passive effects, class/quest migration, daily resets, new route physics,
+  existing combat, materials, loot, persistence, actual HTTP/WebSocket
+  sessions, movement, network reconnection and remembered login.
+- Client logic simulations: matching geometry and data catalogs, all
+  11 maps at 10–120 FPS, quest/waystone controls and new mastery/inventory
+  pointer actions; new camp drawing paths exercised with drawing stubs.
+- YYZ archive/resource structure and changed GML delimiter checks.
+- Windows GameMaker compiler and live Railway are NOT available in this
+  workspace. Runtime visual layout, import/compile and actual deployment
+  still need the owner's verification. The new player and quest systems
+  are implemented, not just previews; no live Railway data was changed.
+
+MANUAL GAME CHECKLIST
+---------------------
+[ ] Import and run v26; title says Alpha 0.0.26. Check /health.
+[ ] Existing character keeps class, level, equipment, gold and quests.
+[ ] New character creation only shows Wanderer; starts in sanctuary.
+[ ] Tutorial starts automatically, move/jump checkmarks turn on.
+[ ] Go to x1030 ladder and x1160 rope; W to climb; S to descend.
+[ ] Return to Mira, then complete Tarin's practice combat and loot lessons.
+[ ] I: select a gear item; inspect rarity/stats and equip. Inspect an
+    equipped slot and explicitly unequip. Use a health/mana tonic if needed.
+[ ] K: ability cards, rank training and assignment to hotbar.
+[ ] At level 4, train one passive talent. Verify derived stats increase.
+    Test locked nodes, no available points and persistence after reconnect.
+[ ] Complete Liora's cast lesson, then graduate at Eryn; verify departure.
+[ ] Level 19 Wanderer cannot choose class. At 20 in Lumenbrook near Kael,
+    select desired class, confirm, verify correct title, kit and gear.
+    Check no second class selection. At 30/50 test advancement.
+[ ] Inspect ten new camp quest givers, climb to landmarks, collect rewards,
+    daily patrols, and atlas/journal tracking.
+[ ] Confirm both a new and returning player can connect, move, attack,
+    loot, see each other, chat, leave, return and reconnect.
+[ ] Ensure auto login and saved account data still work.
+
+Rollback only if necessary: stop the realm, restore v25 runtime and
+pre-upgrade volume backup, and run the v25 client. This discards progress
+made after the backup. Keep the v26 backup to investigate any issue.

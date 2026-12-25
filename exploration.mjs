@@ -2,7 +2,7 @@
 // All coordinates are world-space feet positions. Platforms are one-way.
 import {ZONES,MAP_NAMES,TUTORIAL_ZONE} from "./world.mjs";
 export {MAP_NAMES};
-export const EXPLORE_VERSION=2;
+export const EXPLORE_VERSION=3;
 const WIDTHS=ZONES.map(z=>z.width);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const MAPS=WIDTHS.map((width,zone)=>{
@@ -15,16 +15,29 @@ export const MAPS=WIDTHS.map((width,zone)=>{
    {x:x+230,top:365,bottom:460,topId:a+1,bottomId:a,kind:1},
    {x:x+408,top:280,bottom:365,topId:a+2,bottomId:a+1,kind:0});
  }
- return {platforms,climbers,stone:320,rest:zone<=1||zone===TUTORIAL_ZONE,width};
+ // Additional side routes fill a gap between the original platform clusters.
+ // Append only: old platform IDs and discovery coordinates stay unchanged.
+ const basePlatformCount=platforms.length;
+ const start=zone===0||zone===5?930:1320;
+ const gaps=zone===5?[start+1150]:width>=9000?[start,start+3450]:[start];
+ for(const x of gaps){
+  if(x+1080>=width-110)continue;
+  const a=platforms.length;
+  platforms.push([x+650,x+845,470],[x+735,x+945,385],[x+815,x+1080,300]);
+  climbers.push({x:x+700,top:470,bottom:544,topId:a,bottomId:0,kind:0},
+   {x:x+790,top:385,bottom:470,topId:a+1,bottomId:a,kind:1},
+   {x:x+885,top:300,bottom:385,topId:a+2,bottomId:a+1,kind:0});
+ }
+ return {platforms,climbers,basePlatformCount,stone:320,rest:zone<=1||zone===TUTORIAL_ZONE,width};
 });
 export const NPCS=[
  {id:0,zone:0,x:480,name:'Aster',title:'Wayfarer guide',sprite:0,text:'Welcome to Gaia. The ledges above these trails lead to hidden reaches. Use W/S on ladders or ropes. Help protect the glade.'},
  {id:1,zone:1,x:480,name:'Bram',title:'Provisions merchant',sprite:1,text:'Lumenbrook is a safe haven. I buy spare equipment and sell supplies. Visit the waystone to bind your return point.'},
- {id:2,zone:1,x:850,name:'Kael',title:'Class mentor',sprite:3,text:'Strength comes from practice. At level 5 a Wanderer may choose a class; at levels 10 and 25 I can guide your advancement.'},
+ {id:2,zone:1,x:850,name:'Kael',title:'Class mentor',sprite:3,text:'Strength comes from practice. At level 20 a Wanderer may choose a permanent class. New class paths advance at levels 30 and 50. I can also help you train abilities.'},
  {id:3,zone:2,x:480,name:'Rowan',title:'Reach scout',sprite:5,text:'The highland trails are crowded with creatures. Climb carefully and return with news.'},
  {id:4,zone:3,x:480,name:'Sable',title:'Moonwillow ranger',sprite:6,text:'A restless guardian patrols the deep forest. Keep clear of its glowing attack zone.'},
  {id:5,zone:4,x:480,name:'Orin',title:'Crystal researcher',sprite:7,text:'The Hollow hides a powerful crystal sentinel. Gather allies and study its attacks.'},
- {"id":6,"zone":5,"x":480,"name":"Mira","title":"Sanctuary guide","sprite":0,"text":"Welcome, adventurer. Learn the movement basics, then return to me. Experienced players may skip the academy without its rewards."},
+ {"id":6,"zone":5,"x":480,"name":"Mira","title":"Sanctuary guide","sprite":0,"text":"Welcome, Wanderer! Follow the lesson checklist, then return to me. After graduation you will remain a Wanderer until level 20."},
  {"id":7,"zone":5,"x":760,"name":"Tarin","title":"Field instructor","sprite":5,"text":"Use Z to attack and E beside your personal loot. The practice creatures are east of the academy."},
  {"id":8,"zone":5,"x":1040,"name":"Liora","title":"Equipment mentor","sprite":3,"text":"Press I, select a spare gear item and equip it. Press 1 to cast your first ability; the skill book is K."},
  {"id":9,"zone":5,"x":1320,"name":"Eryn","title":"Departure keeper","sprite":7,"text":"Complete the academy lessons and speak to me. I will send you to Crystal Glade."},
@@ -49,7 +62,7 @@ export const QUESTS=[
  {"id":11,"npc":7,"min":1,"name":"Gather Supplies","desc":"Collect 2 personal material drops using E.","kind":"action","zone":5,"need":2,"xp":60,"gold":15,"category":"Tutorial","requires":10,"event":"pickup"},
  {"id":12,"npc":8,"min":1,"name":"Dress for Adventure","desc":"Open I and equip a spare item from your inventory.","kind":"action","zone":5,"need":1,"xp":60,"gold":15,"category":"Tutorial","requires":11,"event":"equip"},
  {"id":13,"npc":8,"min":1,"name":"Power Within","desc":"Use an ability (1-4). Press K to view your skill book.","kind":"action","zone":5,"need":1,"xp":60,"gold":15,"category":"Tutorial","requires":12,"event":"cast"},
- {"id":14,"npc":9,"min":1,"name":"Beyond the Sanctuary","desc":"Speak to Eryn to graduate and enter Crystal Glade.","kind":"talk","zone":5,"need":1,"xp":100,"gold":40,"category":"Tutorial","requires":13,"graduate":true},
+ {"id":14,"npc":9,"min":1,"name":"Beyond the Sanctuary","desc":"Speak to Eryn to graduate. Your journey as a Wanderer continues until level 20.","kind":"talk","zone":5,"need":1,"xp":100,"gold":40,"category":"Tutorial","requires":13,"graduate":true},
  {"id":15,"npc":10,"min":5,"name":"Greenleaf Patrol","desc":"Defeat 6 creatures in Greenleaf Forest.","kind":"kill","zone":6,"need":6,"xp":250,"gold":75,"category":"Main","requires":-1},
  {"id":16,"npc":10,"min":5,"name":"Canopy Spring","desc":"Climb to the hidden Canopy Spring and return to the local guide.","kind":"landmark","zone":6,"need":1,"xp":130,"gold":60,"category":"Side","requires":15,"landmark":0},
  {"id":17,"npc":11,"min":10,"name":"Shroom Trail","desc":"Defeat 8 creatures in Mushroom Hollow.","kind":"kill","zone":7,"need":8,"xp":400,"gold":115,"category":"Main","requires":15},
@@ -64,7 +77,28 @@ export const QUESTS=[
  {"id":26,"npc":2,"min":1,"name":"Path of Mastery","desc":"Spend a skill point in the skill book. Return to Kael.","kind":"action","zone":1,"need":1,"xp":130,"gold":40,"category":"Class","requires":-1,"event":"train"}
 ];
 for(const q of QUESTS){q.requires??=-1;q.category??=q.kind==="boss"?"Main":"Side";}
-export const LANDMARKS=["Canopy Spring", "Amber Shelf", "Sapphire Gallery", "Forgotten Altar", "Moon Shrine"].map((name,i)=>{const zone=i+6,f=MAPS[zone].platforms[MAPS[zone].platforms.length-4];return {id:i,zone,name,x:(f[0]+f[1])/2,y:f[2]};});
+export const LANDMARKS=["Canopy Spring", "Amber Shelf", "Sapphire Gallery", "Forgotten Altar", "Moon Shrine"].map((name,i)=>{const zone=i+6,f=MAPS[zone].platforms[MAPS[zone].basePlatformCount-4];return {id:i,zone,name,x:(f[0]+f[1])/2,y:f[2]};});
+// Original regional points of interest, each with a field contact and two activities.
+export const CAMPS=[
+ {zone:0,name:'Dewdrop Overlook',keeper:'Pip',title:'Trail botanist',patrol:'Glade Trail Survey',tint:0},
+ {zone:1,name:'Lantern Courtyard',keeper:'Elowen',title:'Village courier',patrol:'Across the Reach',tint:1},
+ {zone:2,name:'Windbell Ridge',keeper:'Maren',title:'Ridge scout',patrol:'Highland Sweep',tint:2},
+ {zone:3,name:'Silverleaf Bower',keeper:'Lune',title:'Herbalist',patrol:'Bower Watch',tint:3},
+ {zone:4,name:'Echo Prism',keeper:'Tova',title:'Crystal surveyor',patrol:'Prism Route',tint:4},
+ {zone:6,name:'Fern Lantern',keeper:'Briar',title:'Canopy ranger',patrol:'Fern Patrol',tint:2},
+ {zone:7,name:'Glowcap Terrace',keeper:'Pella',title:'Spore collector',patrol:'Spore Watch',tint:5},
+ {zone:8,name:'Opal Observatory',keeper:'Soren',title:'Cavern explorer',patrol:'Opal Defense',tint:4},
+ {zone:9,name:'Sunstone Terrace',keeper:'Arden',title:'Relic historian',patrol:'Relic Custodian',tint:1},
+ {zone:10,name:'Duskmoth Lookout',keeper:'Nyra',title:'Twilight scout',patrol:'Twilight Sweep',tint:3}
+].map(c=>{
+ const map=MAPS[c.zone],f=map.platforms[map.basePlatformCount+2];
+ const l={id:LANDMARKS.length,zone:c.zone,name:c.name,x:(f[0]+f[1])/2,y:f[2]};LANDMARKS.push(l);
+ const npc={id:NPCS.length,zone:c.zone,x:Math.round(l.x-300),name:c.keeper,title:c.title,sprite:(c.zone+2)%8,text:'Explore '+c.name+' on the nearby side route. Follow the ladder and rope to the upper ledge, then report back here.'};NPCS.push(npc);
+ const min=ZONES[c.zone].min, id=QUESTS.length, need=c.zone===1?1:5+Math.floor(min/5);
+ QUESTS.push({id,npc:npc.id,min,name:'Discover '+c.name,desc:'Reach the upper ledge of '+c.name+' and return to '+npc.name+'.',kind:'landmark',zone:c.zone,landmark:l.id,need:1,xp:120+min*20,gold:40+min*4,category:'Side',requires:-1});
+ QUESTS.push({id:id+1,npc:npc.id,min,name:c.patrol,desc:c.zone===1?'Discover the Springleaf Reach waystone and report back.':'Defeat '+need+' creatures in '+ZONES[c.zone].name+' to keep this route open. Repeatable daily.',kind:c.zone===1?'visit':'kill',zone:c.zone===1?2:c.zone,need,xp:180+min*36,gold:55+min*6,category:c.zone===1?'Side':'Daily',requires:id,...(c.zone===1?{}:{daily:true})});
+ return {...c,x:npc.x,landmark:l.id};
+});
 export const BOSSES=[
  {zone:2,x:7150,species:4,name:'Thorn Regent',level:7,hp:390,damage:18},
  {zone:3,x:6250,species:5,name:'Willowheart',level:12,hp:650,damage:26},
@@ -82,6 +116,9 @@ export function ensureExplore(c){
  if(!MAPS[e.bind]?.rest)e.bind=0;
  // Old characters never have tutorial progress reset or get moved to the sanctuary.
  c.tutorial??={status:'legacy'};
+ if(c.tutorial.status==='active'&&c.tutorial.autoGuide===true&&e.quests[9].state===0){
+  e.quests[9]={state:1,count:0,flags:0,distance:0};
+ }
  const today=new Date().toISOString().slice(0,10);
  if(e.dailyDate!==today){for(const q of QUESTS)if(q.daily)e.quests[q.id]={state:0,count:0};e.dailyDate=today;}
  return e;

@@ -2,9 +2,22 @@ import {ITEMS} from './catalog.mjs';
 import {nearTrainer,resetVertical,questAction,tutorialActive} from './exploration.mjs';
 import {ZONES,LINKS,TUTORIAL_ZONE} from './world.mjs';
 export {ZONES};
-export const WORLD_VERSION=2;
+export const WORLD_VERSION=3;
 export const CLASS_NAMES=['Wanderer','Warrior','Mage','Ranger','Rogue','Cleric'];
 export const TITLES=[['Wayfarer','Starbound Vagabond'],['Iron Vanguard','Dawn Sentinel'],['Starweaver','Astral Sage'],['Wildwood Scout','Moonshot Warden'],['Nightblade','Eclipse Stalker'],['Dawnward','Celestial Keeper']];
+export const TALENTS=[
+ {name:'Trailblazer',desc:'Attack +2 per rank',stat:'atk',bonus:2,pre:-1,lv:4},
+ {name:'Keen Edge',desc:'Attack +3 per rank',stat:'atk',bonus:3,pre:0,lv:8},
+ {name:'Focused Mind',desc:'Maximum MP +8 per rank',stat:'mp',bonus:8,pre:1,lv:12},
+ {name:'Dawn Strike',desc:'Attack +5 per rank',stat:'atk',bonus:5,pre:2,lv:20},
+ {name:'Sturdy Steps',desc:'Maximum HP +10 per rank',stat:'hp',bonus:10,pre:-1,lv:4},
+ {name:'Iron Resolve',desc:'Armor +2 per rank',stat:'armor',bonus:2,pre:4,lv:8},
+ {name:'Vital Bloom',desc:'Maximum HP +16 per rank',stat:'hp',bonus:16,pre:5,lv:12},
+ {name:'Guardian Spirit',desc:'Armor +4 per rank',stat:'armor',bonus:4,pre:6,lv:20}
+];
+export const talentPoints=c=>Math.max(0,Math.floor(c.level/4)-(c.rpg?.talents||[]).reduce((n,v)=>n+v,0));
+const talentReady=(c,id)=>!!TALENTS[id]&&c.level>=TALENTS[id].lv&&(TALENTS[id].pre<0||c.rpg.talents[TALENTS[id].pre]>=1);
+export const advancementLevel=c=>(c.classPath==='v26'?[30,50]:[10,25])[c.rpg?.tier||0]??0;
 const weapons=[[0,1,2],[1,5],[2],[3],[4],[2,5]],starter=[0,24,6,12,18,6];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const zoneOf=p=>Number.isInteger(p?.zone)&&ZONES[p.zone]?p.zone:0;
@@ -14,15 +27,16 @@ export function usable(c,id,slot=ITEMS[id]?.slot){
  const d=ITEMS[id];return !!d&&d.cat===0&&(slot===d.slot||(slot===11&&d.slot===9))&&c.level>=d.lv&&(d.cls<0||c.job===d.cls)&&(d.w<0||weapons[c.job]?.includes(d.w));
 }
 export function ensureProgress(c){
- if(c.rpg)return c.rpg;
+ if(c.rpg){c.rpg.talents??=Array(TALENTS.length).fill(0);return c.rpg;}
  const inventory=Array(ITEMS.length).fill(0),gear=Array(12).fill(-1);
  gear[3]=starter[c.job];gear[4]=45;
  inventory[30]=1;inventory[65]=1;inventory[75]=1;inventory[80]=5;inventory[82]=5;
- return c.rpg={inventory,gear,tier:0,ranks:[1,1,1,1,0,0]};
+ return c.rpg={inventory,gear,tier:0,ranks:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0)};
 }
 export function derive(c){
  const stats={atk:0,armor:0,hp:0,mp:0};if(!c.rpg)return stats;
  for(const [slot,id] of c.rpg.gear.entries())if(usable(c,id,slot)){const d=ITEMS[id];stats.atk+=d.atk;stats.armor+=d.armor;stats.hp+=d.hp;stats.mp+=d.mp;}
+ for(const [id,rank] of (c.rpg.talents||[]).entries()){const t=TALENTS[id];if(t)stats[t.stat]+=rank*t.bonus;}
  return stats;
 }
 export const points=c=>Math.max(0,c.level-1-((c.rpg?.ranks||[]).reduce((n,v)=>n+Math.max(0,v-1),0)));
@@ -30,7 +44,7 @@ export function unlocked(c,id){return !!c.rpg&&Number.isInteger(id)&&id>=0&&id<6
 export function skillRank(c,id){return c.rpg?c.rpg.ranks[id]||0:id<4?1:0;}
 export const visibleGear=c=>c.rpg?c.rpg.gear.map((id,slot)=>usable(c,id,slot)?id:-1):Array(12).fill(-1);
 export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?[12,50,12,50][id-80]:25+d.lv*5+d.rarity*20;}
-export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
+export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
 export function addItem(c,id,amount=1){if(!c.rpg||!ITEMS[id])return false;const bag=c.rpg.inventory,cap=ITEMS[id].cat===0?99:999; if(bag[id]+amount>cap)return false;bag[id]+=amount;return true;}
 export function addReward(p,e,random){
  if(!p.c.rpg)return '';
@@ -44,7 +58,7 @@ export function addReward(p,e,random){
 }
 export function rpgFrame(p){
  const c=p.c,r=c.rpg;if(!r)return null;
- return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
+ return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),talents:r.talents,talentPoints:talentPoints(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
 }
 export function portalList(zone){
  const z=ZONES[zone],a=[];
@@ -86,18 +100,24 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   if(r.ranks[id]>=5||points(c)<=0)return reject('No available skill points or maximum rank.');
   r.ranks[id]++;questAction(p,"train");return commit('Skill trained to rank '+r.ranks[id]);
  }
+ if(action==='talent'){
+  if(!talentReady(c,id))return reject('Reach the required level and train the previous talent.');
+  if(r.talents[id]>=3||talentPoints(c)<=0)return reject('No talent points or maximum rank.');
+  r.talents[id]++;return commit('Talent learned: '+TALENTS[id].name+' rank '+r.talents[id]);
+ }
  if(action==='advance'){
+  if(c.job===0)return reject('Choose a permanent class at level 20 before advancing.');
   if(p.explore&&!nearTrainer(p))return reject('Visit Kael, the class mentor in Lumenbrook.');
   if(r.tier>=2)return reject('Highest advancement reached.');
-  if(c.level<[10,25][r.tier])return reject('Reach level '+[10,25][r.tier]+' first.');
+  if(c.level<advancementLevel(c))return reject('Reach level '+advancementLevel(c)+' first.');
   r.tier++;r.ranks[r.tier+3]=1;return commit('Advanced to '+classTitle(c)+'!');
  }
  if(action==='class'){
   if(p.explore&&!nearTrainer(p))return reject('Visit Kael, the class mentor in Lumenbrook.');
-  if(c.job!==0||c.level<5||r.tier!==0||id<1||id>5)return reject('Only unadvanced level 5+ Wanderers can choose a class.');
+  if(c.job!==0||c.level<20||id<1||id>5||tutorialActive(c))return reject('Graduate and reach level 20 as a Wanderer to choose a class.');
   // Keep prior items, transfer incompatible equipped weapon to bag before replacing.
   const old=r.gear[3];if(old>=0&&!addItem(c,old))return reject('Weapon inventory full.');
-  c.job=id;r.ranks=[1,1,1,1,0,0];r.gear[3]=starter[id];p.skillAt.fill(0);p.combo=0;
+  c.job=id;c.classPath='v26';r.tier=0;r.ranks=[1,1,1,1,0,0];r.gear[3]=starter[id];p.skillAt.fill(0);p.combo=0;
   return commit('Class chosen: '+CLASS_NAMES[id]);
  }
  if(action==='travel'){
