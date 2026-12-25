@@ -1,0 +1,111 @@
+GAIA STORY — ALPHA v0.0.25
+WORLD EXPANSION & NEW PLAYER EXPERIENCE
+======================================
+Baseline: confirmed working Alpha v0.0.24 Preview
+This build is a coordinated client and server update.
+
+CHANGELOG
+---------
+1. Multiplayer academy: Dawnpetal Sanctuary; six persistent lessons
+   (movement/jump/climbing, combat, personal loot, equipment, ability
+   training and graduation); four instructors, server-validated rewards,
+   protected departure, optional confirmed skip, academy respawn.
+   Existing characters continue their previous adventures.
+2. Worlds: all five original regions expanded (31,300 -> 41,600 total
+   horizontal world units), plus six added regions. All 11 maps total
+   113,600 units. Original backgrounds and art are reused with themed
+   palettes, extra vegetation, stone arches, camp props, elevated bridge
+   rails, animated existing waterfalls, signs and hidden high-ledge POIs.
+   There are 252 elevated platforms and 252 climb connectors.
+3. Creatures: 190 ground spawn positions across the six new regions
+   (15 / 25 / 30 / 35 / 40 / 45 respectively); 263 ground spawns overall,
+   340 total enemy spawn positions including elevated elites and the
+   three original world bosses. 18 named regional ground variants use
+   existing original sprites, different stats/materials and patrols.
+4. Quest journal: 27 quests (original 9 + 18 added), tutorial chain,
+   new regional quest chain, hidden landmark side quests, one daily
+   quest (UTC reset), and a class training quest. Filters, category
+   selector, 7-row pagination, availability and prerequisite checks,
+   progress bars, reward previews, completed history, and tracking.
+5. Navigation: 11-region atlas, upgraded waystone selector, portal
+   branch from Lumenbrook at x3200, region discovery, quest-giver and
+   hidden landmark markers, player markers and tutorial guidance.
+6. Realm: authoritative lesson tracking, legacy save migration,
+   world/exploration version handshake, zone-indexed AI player lookup,
+   nearby-enemy snapshot culling (world boss markers retained), existing
+   60 Hz simulation, 15 Hz streaming, HTTPS fallback and 25-player cap.
+
+REGION WIDTHS / GROUND SPAWNS
+------------------------------
+Crystal Glade        4,200 / 11       Lv 1+
+Lumenbrook Village   8,200 /  0       Safe town
+Springleaf Reach    10,800 / 23       Lv 1+
+Moonwillow Forest    9,800 / 20       Lv 5+
+The Hollow           8,600 / 19       Lv 10+
+Dawnpetal Sanctuary  6,200 / 15       Tutorial
+Greenleaf Forest     9,800 / 25       Lv 5+
+Mushroom Hollow     11,500 / 30       Lv 10+
+Crystal Caverns     13,200 / 35       Lv 15+
+Ancient Ruins       14,800 / 40       Lv 20+
+Shadowwood          16,500 / 45       Lv 25+
+
+PRESERVATION
+------------
+Original game resources, local game mechanics, soundtrack, skills,
+class advancement, equipment appearances, inventory, token-based saved
+login, realm invite system, combat, chat, bosses and existing world/quest
+IDs retained. No original game music or artwork reconstructed or replaced.
+The GameMaker internal project/resource identity is retained to avoid
+changing local save location. Visible version labels updated to v25.
+
+VALIDATION
+----------
+PASS: Server JavaScript syntax; 11 local regression suites including
+combat, progression, exploration, v25 academy and migration, real
+HTTP/WebSocket combat, exploration, world, v25 creation/academy,
+foundation, legacy and network tests.
+PASS: Real local WebSocket movement and jump, lesson state across
+restart, skip transfer, incompatible v24 handshake rejection, preserved
+old account/quest/character fields.
+PASS: Client/server catalog parity and simulated GML traversal at
+10, 15, 20, 30, 60 and 120 FPS in all 11 regions.
+PASS: Modelled GML journal, atlas, dialogue, saved login and HUD calls;
+existing motion and transport simulation regression checks.
+PASS: Package/resource integrity and unchanged asset bytes.
+NOT VERIFIED: GameMaker compiler and actual Windows visual rendering;
+live Railway deployment, production latency, and a 25-player live load
+test. The new regions use existing original artwork and item/material
+catalog; no new bespoke sprite packs, new boss-only items, separate
+secret interior maps or new soundtrack were created.
+
+OWNER TEST CHECKLIST (do not skip)
+---------------------------------
+[ ] Backup existing Railway volume world.json and v24 source.
+[ ] Replace GitHub server files in one commit; world.mjs included.
+[ ] Railway deploys; /health reports release 0.0.25 and both version 2 fields.
+[ ] Import YYZ in GameMaker, compile/run Windows debug build.
+[ ] Existing character loads at prior region, XP/gold/inventory intact.
+[ ] Existing saved login and auto login work, then restart/rejoin.
+[ ] New character starts at Dawnpetal Sanctuary with six lessons shown.
+[ ] Walk/jump/ladder/rope lesson and progress display update.
+[ ] Defeat monsters; collect personal loot; equip gear; cast a skill.
+[ ] Disconnect mid-lesson, reconnect; progress persists.
+[ ] Die in sanctuary and respawn at its waystone.
+[ ] Graduate with correct rewards and entry to Crystal Glade.
+[ ] New second character can skip at Mira without graduation reward.
+[ ] Original portals, NPCs, three bosses, merchants and class mentor work.
+[ ] Enter Greenleaf via Lumenbrook x3200 at required level.
+[ ] Travel the five new connected regions; levels are enforced.
+[ ] Region names, camera limits, platforms, ladders and ropes align.
+[ ] Journal filters, pagination, prerequisite status, rewards and tracking.
+[ ] NPC availability markers and hidden high-ledge landmark discoveries.
+[ ] Daily quest completes and cannot be repeated the same UTC day.
+[ ] World atlas and waystones show all regions with correct discovery state.
+[ ] Two clients see movement, attack, loot, chat and portal transitions.
+[ ] Reconnect after socket interruption; test HTTPS fallback.
+[ ] Local (offline) character, game, inventory and original tutorial still load.
+[ ] Inspect new scenery and UI at your normal screen resolution.
+[ ] Stress test with multiple testers before raising realm capacity.
+
+DO NOT replace your database or delete your Railway persistent volume.
+The v25 client and server must be deployed as a matching pair.

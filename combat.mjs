@@ -1,5 +1,5 @@
 /** Authoritative online combat. The client never supplies damage, loot, HP, mana or position. */
-import {MAPS,BOSSES,initExplore,resetVertical,killProgress,applyExplore,respawnPoint} from './exploration.mjs';
+import {MAPS,BOSSES,initExplore,resetVertical,killProgress,applyExplore,respawnPoint,questAction} from './exploration.mjs';
 import {ITEMS} from './catalog.mjs';
 import {ZONES,zoneOf,derive,ensureProgress,skillRank,unlocked,addReward,addItem,usable,applyRpg,validCommand} from './progression.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -27,22 +27,32 @@ const SPECIES=[
  ['Mossling',1,50,5,64,165,0],['Sporecap',3,55,6,62,175,1],['Dewflutter',2,50,5,82,180,3],
  ['Petal Pup',4,60,7,82,185,1],['Thornhare',5,70,8,94,190,4],['Barkling',6,82,9,64,205,2],['Moon Moth',7,75,9,84,205,6]
 ];
+// Regional variants use original Gaia sprites; names, behavior and tint differ.
+export const REGIONAL_SPECIES=[
+ ['Dawnpetal Sprout','Dawnpetal Flutter','Dawnpetal Cub'],
+ ['Fern Hopper','Canopy Prowler','Briar Wisp'],
+ ['Buttoncap','Glowspore','Morel Guardian'],
+ ['Opal Skitter','Quartzwing','Prism Golem'],
+ ['Relic Hound','Dustwing','Stone Sentinel'],
+ ['Gloomcap','Night Prowler','Umbral Moth']
+];
 const BASIC_RANGE=[120,125,280,365,115,270];
 export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,random=Math.random,expanded=false,exploration=false}){
  const key=p=>p.user+':'+p.slot;
  const enemies=[];
  for(const [zone,map] of (expanded?ZONES:ZONES.slice(0,1)).entries()){
   for(const [i,x] of map.spawns.entries()){
-   const species=i%SPECIES.length,d=SPECIES[species],boost=[0,0,1,6,12][zone],hp=d[2]+boost*8;
-   enemies.push({id:enemies.length+1,zone,species,name:d[0],level:d[1]+boost,maxhp:hp,hp,damage:d[3]+boost,speed:d[4],aggro:d[5],material:d[6],x,home:x,y:GROUND,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+   const regional=zone>=5,variant=i%3,species=regional?[[0,2,3],[4,5,2],[1,3,5],[0,2,5],[4,6,5],[1,4,6]][zone-5][variant]:i%SPECIES.length,d=SPECIES[species],boost=[0,0,1,6,12][zone]??0;
+   const lvl=regional?map.min+variant:d[1]+boost,hp=zone===5?30+variant*7:regional?45+lvl*9:d[2]+boost*8;
+   enemies.push({id:enemies.length+1,zone,species,name:regional?REGIONAL_SPECIES[zone-5][variant]:d[0],level:lvl,maxhp:hp,hp,damage:zone===5?3+variant:regional?4+lvl:d[3]+boost,speed:d[4],aggro:zone===5?110:d[5],material:regional?[[0,1,3],[0,2,4],[1,2,3],[3,5,6],[2,5,6],[4,5,6]][zone-5][variant]:d[6],regional,variant:regional?zone*3+variant:0,exploreOnly:regional||(zone===0&&x>=2600),x,home:x,y:GROUND,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
   }
  }
  if(exploration){
   for(const [zone,map] of MAPS.entries()){
-   if(zone===1)continue;
+   if(zone===1||zone===5)continue;
    for(let base=1;base<map.platforms.length;base+=3){
-    const i=base+Math.floor((base-1)/3)%3,f=map.platforms[i],x=(f[0]+f[1])/2,level=[2,0,3,9,15][zone],hp=zone===0?55:60+level*7;
-    enemies.push({id:enemies.length+1,zone,species:2,name:['Canopy Dewflutter','Village Watcher','Reach Amberwing','Moonwillow Wisp','Prism Cavewing'][zone],level,maxhp:hp,hp,damage:zone===0?5:6+level,speed:76,aggro:155,material:3,x,home:x,y:f[2],left:f[0]+12,right:f[1]-12,exploreOnly:true,elite:zone!==0,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+    const i=base+Math.floor((base-1)/3)%3,f=map.platforms[i],x=(f[0]+f[1])/2,level=[2,0,3,9,15][zone]??ZONES[zone].min+3,hp=zone===0?55:60+level*7;
+    enemies.push({id:enemies.length+1,zone,species:2,name:['Canopy Dewflutter','Village Watcher','Reach Amberwing','Moonwillow Wisp','Prism Cavewing','','Fern Guardian','Spore Lookout','Quartz Guardian','Relic Keeper','Gloom Watcher'][zone],level,maxhp:hp,hp,damage:zone===0?5:6+level,speed:76,aggro:155,material:3,x,home:x,y:f[2],left:f[0]+12,right:f[1]-12,exploreOnly:true,elite:zone!==0,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
    }
   }
   for(const b of BOSSES)enemies.push({id:enemies.length+1,...b,home:b.x, y:GROUND,maxhp:b.hp,speed:95,aggro:235,material:6,boss:true,exploreOnly:true,elite:true,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
@@ -91,7 +101,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   const own=drops.filter(d=>d.owner===key(p));
   if(drops.length>=175||own.length>=8){
    const inventory=bag(p);
-   if(inventory[e.material]<9999){inventory[e.material]++;event('pickup',p.x,p.y,1,{owner:key(p),text:MATERIALS[e.material],material:e.material});}
+   if(inventory[e.material]<9999){inventory[e.material]++;questAction(p,"pickup");event('pickup',p.x,p.y,1,{owner:key(p),text:MATERIALS[e.material],material:e.material});}
    else notice(p,'Material stack full',now);
    return;
   }
@@ -150,6 +160,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   if(now<p.actionAt||now<p.skillAt[id]){notice(p,'Ability is cooling down',now);return;}
   if(p.mp<s.cost){notice(p,'Not enough resource',now);return;}
   if(s.finisher&&p.combo<1){notice(p,'Build a combo point first',now);return;}
+  if(questAction(p,"cast")){checkpoint(p);save();}
   p.mp-=s.cost;p.skillAt[id]=now+s.cd;p.actionAt=now+300;p.attackUntil=now+320;p.attackSkill=id;p.lastCombatAt=now;
   event('skill',p.x,p.y,0,{actor:p.user,skill:id,text:s.name,dir:p.dir,range:s.range});
   if(s.ward)p.wardUntil=Math.max(p.wardUntil,now+s.ward);
@@ -186,7 +197,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   if(i<0){notice(p,'No personal loot nearby',now);return;}
   const d=drops[i],inventory=bag(p);
   if(inventory[d.material]>=9999){notice(p,'Material stack full',now);return;}
-  inventory[d.material]+=d.amount;drops.splice(i,1);checkpoint(p);save();
+  inventory[d.material]+=d.amount;questAction(p,"pickup",d.amount);drops.splice(i,1);checkpoint(p);save();
   event('pickup',p.x,p.y,d.amount,{owner:key(p),text:MATERIALS[d.material],material:d.material});
  }
  function validate(b){
@@ -219,6 +230,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   currentNow=now;
   for(let i=drops.length-1;i>=0;i--)if(drops[i].expires<=now)drops.splice(i,1);
   // Bound the contribution ledger when participants have left or damage is old.
+  const playersByZone=ZONES.map(()=>[]);for(const p of players.values())if(alive(p))playersByZone[zoneOf(p)].push(p);
   for(const e of enemies){
    currentZone=e.zone;
    if(e.hp<=0){if(now>=e.respawn){e.hp=e.maxhp;e.x=e.home;e.state='idle';e.target=null;e.attackAt=0;e.strikeUntil=0;e.hitUntil=0;e.slowUntil=0;}continue;}
@@ -231,9 +243,12 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    }
    e.poison=e.poison.filter(t=>t.remaining>0);
    if(e.hp<=0)continue;
-   const near=[...players.values()].filter(p=>zoneOf(p)===e.zone&&alive(p)&&(!e.exploreOnly||p.explore)&&Math.abs(p.x-e.home)<=(e.boss?400:340)&&Math.abs(p.y-e.y)<110);
+   const near=playersByZone[e.zone].filter(p=>alive(p)&&(!e.exploreOnly||p.explore)&&Math.abs(p.x-e.home)<=(e.boss?400:340)&&Math.abs(p.y-e.y)<110);
    let p=near.find(q=>key(q)===e.target);
    if(!p)p=near.filter(q=>Math.abs(q.x-e.x)<=e.aggro).sort((a,b)=>Math.abs(a.x-e.x)-Math.abs(b.x-e.x))[0];
+   if(!p&&e.regional&&e.ledger.size===0&&(e.state==='idle'||e.state==='patrol')){
+    e.state='patrol';if(e.x>=e.home+45)e.dir=-1;if(e.x<=e.home-45)e.dir=1;e.x+=e.dir*e.speed*.28*dt;continue;
+   }
    if(Math.abs(e.x-e.home)>(e.boss?390:310)||!p){
     if(Math.abs(e.x-e.home)>4||e.ledger.size)returnHome(e,dt);else {e.state='idle';e.target=null;e.windupUntil=0;}
     continue;
@@ -267,7 +282,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   return {combatVersion:2,combat,combatEventSeq:eventSeq,
    events:events.filter(e=>now-e.at<=3500&&(e.zone===zoneOf(p)&&(e.owner?e.owner===owner:!!p&&Math.abs(e.x-p.x)<=850))).slice(-30).map(({owner,...e})=>e),
    drops:drops.filter(d=>d.zone===zoneOf(p)&&d.expires>now&&!!p&&(p.explore||d.y===GROUND)&&Math.abs(d.x-p.x)<=1000).sort((a,b)=>Number(b.owner===owner)-Number(a.owner===owner)||Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,48).map(d=>({id:d.id,x:Math.round(d.x),y:d.y??GROUND,material:d.material,amount:d.amount,mine:d.owner===owner,expiresIn:d.expires-now})),
-   enemies:enemies.filter(e=>e.zone===zoneOf(p)&&e.hp>0&&(!e.exploreOnly||p?.explore)).map(e=>({id:e.id,x:Math.round(e.x*10)/10,y:e.y??GROUND,boss:!!e.boss,elite:!!e.elite,radius:e.radius||68,hp:e.hp,maxhp:e.maxhp,dir:e.dir,species:e.species,name:e.name,level:e.level,state:e.state,hit:e.hitUntil>now,slow:e.slowUntil>now}))};
+   enemies:enemies.filter(e=>e.zone===zoneOf(p)&&e.hp>0&&(!e.exploreOnly||p?.explore)&&(!p?.interest||e.boss||Math.abs(e.x-p.x)<=1700)).map(e=>({id:e.id,x:Math.round(e.x*10)/10,y:e.y??GROUND,boss:!!e.boss,elite:!!e.elite,radius:e.radius||68,hp:e.hp,maxhp:e.maxhp,dir:e.dir,species:e.species,variant:e.variant||0,name:e.name,level:e.level,state:e.state,hit:e.hitUntil>now,slow:e.slowUntil>now}))};
  }
  return {enemies,init,validate,apply,tickPlayer,tickEnemies,playerFrame,snapshot,respawn};
 }

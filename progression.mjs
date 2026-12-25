@@ -1,19 +1,14 @@
 import {ITEMS} from './catalog.mjs';
-import {nearTrainer,resetVertical} from './exploration.mjs';
-export const WORLD_VERSION=1;
-export const ZONES=[
- {name:'Crystal Glade',width:2600,terrain:2,min:1,spawns:[760,1020,1280,1540,1800,2060,2320]},
- {name:'Lumenbrook Village',width:6400,terrain:1,min:1,spawns:[]},
- {name:'Springleaf Reach',width:8500,terrain:0,min:1,spawns:[750,1120,1500,1910,2340,2800,3300,3760,4210,4630,5150,5700,6240,6810,7390,7870]},
- {name:'Moonwillow Forest',width:7600,terrain:2,min:5,spawns:[760,1140,1550,1960,2440,2880,3380,3900,4440,4940,5470,6010,6540,7060]},
- {name:'The Hollow',width:6200,terrain:3,min:10,spawns:[740,1150,1540,1940,2400,2860,3300,3750,4250,4740,5200,5650]}
-];
+import {nearTrainer,resetVertical,questAction,tutorialActive} from './exploration.mjs';
+import {ZONES,LINKS,TUTORIAL_ZONE} from './world.mjs';
+export {ZONES};
+export const WORLD_VERSION=2;
 export const CLASS_NAMES=['Wanderer','Warrior','Mage','Ranger','Rogue','Cleric'];
 export const TITLES=[['Wayfarer','Starbound Vagabond'],['Iron Vanguard','Dawn Sentinel'],['Starweaver','Astral Sage'],['Wildwood Scout','Moonshot Warden'],['Nightblade','Eclipse Stalker'],['Dawnward','Celestial Keeper']];
 const weapons=[[0,1,2],[1,5],[2],[3],[4],[2,5]],starter=[0,24,6,12,18,6];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const zoneOf=p=>Number.isInteger(p?.zone)&&ZONES[p.zone]?p.zone:0;
-export const widthOf=p=>ZONES[zoneOf(p)].width;
+export const widthOf=p=>p?.expanded===false?2600:ZONES[zoneOf(p)].width;
 export const classTitle=c=>c.rpg?.tier?TITLES[c.job][c.rpg.tier-1]:CLASS_NAMES[c.job];
 export function usable(c,id,slot=ITEMS[id]?.slot){
  const d=ITEMS[id];return !!d&&d.cat===0&&(slot===d.slot||(slot===11&&d.slot===9))&&c.level>=d.lv&&(d.cls<0||c.job===d.cls)&&(d.w<0||weapons[c.job]?.includes(d.w));
@@ -35,7 +30,7 @@ export function unlocked(c,id){return !!c.rpg&&Number.isInteger(id)&&id>=0&&id<6
 export function skillRank(c,id){return c.rpg?c.rpg.ranks[id]||0:id<4?1:0;}
 export const visibleGear=c=>c.rpg?c.rpg.gear.map((id,slot)=>usable(c,id,slot)?id:-1):Array(12).fill(-1);
 export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?[12,50,12,50][id-80]:25+d.lv*5+d.rarity*20;}
-export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','equip','unequip','use','train','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
+export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
 export function addItem(c,id,amount=1){if(!c.rpg||!ITEMS[id])return false;const bag=c.rpg.inventory,cap=ITEMS[id].cat===0?99:999; if(bag[id]+amount>cap)return false;bag[id]+=amount;return true;}
 export function addReward(p,e,random){
  if(!p.c.rpg)return '';
@@ -53,8 +48,11 @@ export function rpgFrame(p){
 }
 export function portalList(zone){
  const z=ZONES[zone],a=[];
- if(zone>0)a.push({to:zone-1,x:105,label:ZONES[zone-1].name,min:ZONES[zone-1].min});
- if(zone<ZONES.length-1)a.push({to:zone+1,x:z.width-105,label:ZONES[zone+1].name,min:ZONES[zone+1].min});
+ if(zone===TUTORIAL_ZONE)return [{to:0,x:z.width-105,label:'Crystal Glade (graduate first)',min:1}];
+ for(const [left,right] of LINKS){
+  if(zone===right)a.push({to:left,x:105,label:ZONES[left].name,min:ZONES[left].min});
+  if(zone===left)a.push({to:right,x:left===1&&right===6?3200:z.width-105,label:ZONES[right].name,min:ZONES[right].min});
+ }
  return a;
 }
 export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
@@ -70,7 +68,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   const slot=d.slot===9&&r.gear[9]>=0&&r.gear[11]<0?11:d.slot,old=r.gear[slot];
   if(old===id)return reject('Already equipped.');
   if(old>=0&&r.inventory[old]>=99)return reject('Inventory stack full.');
-  r.inventory[id]--;if(old>=0)r.inventory[old]++;r.gear[slot]=id;return commit('Equipped '+d.label);
+  r.inventory[id]--;if(old>=0)r.inventory[old]++;r.gear[slot]=id;questAction(p,"equip");return commit('Equipped '+d.label);
  }
  if(action==='unequip'){
   if(id>=12||r.gear[id]<0)return reject('Empty equipment slot.');
@@ -86,7 +84,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  if(action==='train'){
   if(!unlocked(c,id))return reject('Advance your class to unlock this ability.');
   if(r.ranks[id]>=5||points(c)<=0)return reject('No available skill points or maximum rank.');
-  r.ranks[id]++;return commit('Skill trained to rank '+r.ranks[id]);
+  r.ranks[id]++;questAction(p,"train");return commit('Skill trained to rank '+r.ranks[id]);
  }
  if(action==='advance'){
   if(p.explore&&!nearTrainer(p))return reject('Visit Kael, the class mentor in Lumenbrook.');
@@ -103,10 +101,11 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   return commit('Class chosen: '+CLASS_NAMES[id]);
  }
  if(action==='travel'){
+  if(tutorialActive(c))return reject('Finish the sanctuary lessons or ask Guide Mira to skip.');
   const portal=portalList(zoneOf(p)).find(q=>q.to===id);
   if(!portal||Math.abs(p.x-portal.x)>110||Math.abs(p.y-544)>65)return reject('Stand near the linked portal.');
   if(c.level<portal.min)return reject('Requires level '+portal.min);
-  const old=zoneOf(p);p.zone=id;p.x=id>old?240:ZONES[id].width-240;resetVertical(p);p.move=0;p.dir=id>old?1:-1;p.motionRev++;p.attackUntil=0;p.attackSkill=-1;
+  const old=zoneOf(p),arrival=portalList(id).find(q=>q.to===old);p.zone=id;p.x=arrival?(arrival.x<ZONES[id].width/2?arrival.x+135:arrival.x-135):240;resetVertical(p);p.move=0;p.dir=arrival&&arrival.x>ZONES[id].width/2?-1:1;p.motionRev++;p.attackUntil=0;p.attackSkill=-1;
   return commit('Entered '+ZONES[id].name);
  }
  if(action==='buy'||action==='sell'){

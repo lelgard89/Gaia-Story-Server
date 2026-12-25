@@ -1,19 +1,21 @@
 // Original Gaia Story traversal geometry and server-owned exploration state.
 // All coordinates are world-space feet positions. Platforms are one-way.
-export const EXPLORE_VERSION=1;
-export const MAP_NAMES=['Crystal Glade','Lumenbrook Village','Springleaf Reach','Moonwillow Forest','The Hollow'];
-const WIDTHS=[2600,6400,8500,7600,6200];
+import {ZONES,MAP_NAMES,TUTORIAL_ZONE} from "./world.mjs";
+export {MAP_NAMES};
+export const EXPLORE_VERSION=2;
+const WIDTHS=ZONES.map(z=>z.width);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const MAPS=WIDTHS.map((width,zone)=>{
  const platforms=[[0,width,544]],climbers=[];
  // Small groups, staggered heights, and unobstructed entrances/rest/NPC areas.
- for(let x=zone===0?930:1320;x+560<width-250;x+=1150){
-  const a=platforms.length;platforms.push([x,x+310,460],[x+170,x+480,365],[x+335,x+585,280]);
+ for(let x=zone===0||zone===5?930:1320;x+585<width-250;x+=1150){
+  const a=platforms.length,wide=(zone>=5||x>2600)&&((a+zone)%2===0);
+  platforms.push([x,x+(wide?380:310),460],[x+170,x+(wide?560:480),365],[x+335,x+585,280]);
   climbers.push({x:x+100,top:460,bottom:544,topId:a,bottomId:0,kind:0},
    {x:x+230,top:365,bottom:460,topId:a+1,bottomId:a,kind:1},
    {x:x+408,top:280,bottom:365,topId:a+2,bottomId:a+1,kind:0});
  }
- return {platforms,climbers,stone:320,rest:zone<=1,width};
+ return {platforms,climbers,stone:320,rest:zone<=1||zone===TUTORIAL_ZONE,width};
 });
 export const NPCS=[
  {id:0,zone:0,x:480,name:'Aster',title:'Wayfarer guide',sprite:0,text:'Welcome to Gaia. The ledges above these trails lead to hidden reaches. Use W/S on ladders or ropes. Help protect the glade.'},
@@ -21,7 +23,16 @@ export const NPCS=[
  {id:2,zone:1,x:850,name:'Kael',title:'Class mentor',sprite:3,text:'Strength comes from practice. At level 5 a Wanderer may choose a class; at levels 10 and 25 I can guide your advancement.'},
  {id:3,zone:2,x:480,name:'Rowan',title:'Reach scout',sprite:5,text:'The highland trails are crowded with creatures. Climb carefully and return with news.'},
  {id:4,zone:3,x:480,name:'Sable',title:'Moonwillow ranger',sprite:6,text:'A restless guardian patrols the deep forest. Keep clear of its glowing attack zone.'},
- {id:5,zone:4,x:480,name:'Orin',title:'Crystal researcher',sprite:7,text:'The Hollow hides a powerful crystal sentinel. Gather allies and study its attacks.'}
+ {id:5,zone:4,x:480,name:'Orin',title:'Crystal researcher',sprite:7,text:'The Hollow hides a powerful crystal sentinel. Gather allies and study its attacks.'},
+ {"id":6,"zone":5,"x":480,"name":"Mira","title":"Sanctuary guide","sprite":0,"text":"Welcome, adventurer. Learn the movement basics, then return to me. Experienced players may skip the academy without its rewards."},
+ {"id":7,"zone":5,"x":760,"name":"Tarin","title":"Field instructor","sprite":5,"text":"Use Z to attack and E beside your personal loot. The practice creatures are east of the academy."},
+ {"id":8,"zone":5,"x":1040,"name":"Liora","title":"Equipment mentor","sprite":3,"text":"Press I, select a spare gear item and equip it. Press 1 to cast your first ability; the skill book is K."},
+ {"id":9,"zone":5,"x":1320,"name":"Eryn","title":"Departure keeper","sprite":7,"text":"Complete the academy lessons and speak to me. I will send you to Crystal Glade."},
+ {"id":10,"zone":6,"x":480,"name":"Fenn","title":"Greenleaf keeper","sprite":0,"text":"The upper canopy hides an old spring. Follow the platforms to discover it."},
+ {"id":11,"zone":7,"x":480,"name":"Nessa","title":"Mycologist","sprite":1,"text":"The hollow is full of curious fungi. Help keep the path safe and search for the amber shelf."},
+ {"id":12,"zone":8,"x":480,"name":"Cyril","title":"Gem prospector","sprite":7,"text":"The caverns hold ancient crystals. Watch for bright ledges and hostile sentries."},
+ {"id":13,"zone":9,"x":480,"name":"Veya","title":"Ruin archivist","sprite":6,"text":"The ruined terraces contain a forgotten altar. Recover its location and secure the route."},
+ {"id":14,"zone":10,"x":480,"name":"Iris","title":"Shadowwood warden","sprite":5,"text":"The deepest forest is dangerous. Seek the hidden moon shrine and return safely."}
 ];
 export const QUESTS=[
  {id:0,npc:0,min:1,name:'First Steps',desc:'Defeat 3 monsters in Crystal Glade.',kind:'kill',zone:0,need:3,xp:90,gold:25},
@@ -32,8 +43,28 @@ export const QUESTS=[
  {id:5,npc:4,min:5,name:'Moonlit Watch',desc:'Defeat 8 monsters in Moonwillow Forest.',kind:'kill',zone:3,need:8,xp:350,gold:110},
  {id:6,npc:4,min:5,name:'Willowheart',desc:'Help defeat Willowheart in Moonwillow Forest.',kind:'boss',zone:3,need:1,xp:550,gold:170},
  {id:7,npc:5,min:10,name:'Prism Expedition',desc:'Defeat 10 monsters in The Hollow.',kind:'kill',zone:4,need:10,xp:600,gold:175},
- {id:8,npc:5,min:10,name:'The Prism Sentinel',desc:'Help defeat the Prism Sentinel in The Hollow.',kind:'boss',zone:4,need:1,xp:900,gold:280}
+ {id:8,npc:5,min:10,name:'The Prism Sentinel',desc:'Help defeat the Prism Sentinel in The Hollow.',kind:'boss',zone:4,need:1,xp:900,gold:280},
+ {"id":9,"npc":6,"min":1,"name":"Trail Basics","desc":"Walk 150 px, jump, climb a ladder and climb a rope. Return to Mira.","kind":"tutorial","zone":5,"need":4,"xp":50,"gold":15,"category":"Tutorial","requires":-1},
+ {"id":10,"npc":7,"min":1,"name":"Practice Field","desc":"Defeat 3 practice creatures east of the academy.","kind":"kill","zone":5,"need":3,"xp":90,"gold":20,"category":"Tutorial","requires":9},
+ {"id":11,"npc":7,"min":1,"name":"Gather Supplies","desc":"Collect 2 personal material drops using E.","kind":"action","zone":5,"need":2,"xp":60,"gold":15,"category":"Tutorial","requires":10,"event":"pickup"},
+ {"id":12,"npc":8,"min":1,"name":"Dress for Adventure","desc":"Open I and equip a spare item from your inventory.","kind":"action","zone":5,"need":1,"xp":60,"gold":15,"category":"Tutorial","requires":11,"event":"equip"},
+ {"id":13,"npc":8,"min":1,"name":"Power Within","desc":"Use an ability (1-4). Press K to view your skill book.","kind":"action","zone":5,"need":1,"xp":60,"gold":15,"category":"Tutorial","requires":12,"event":"cast"},
+ {"id":14,"npc":9,"min":1,"name":"Beyond the Sanctuary","desc":"Speak to Eryn to graduate and enter Crystal Glade.","kind":"talk","zone":5,"need":1,"xp":100,"gold":40,"category":"Tutorial","requires":13,"graduate":true},
+ {"id":15,"npc":10,"min":5,"name":"Greenleaf Patrol","desc":"Defeat 6 creatures in Greenleaf Forest.","kind":"kill","zone":6,"need":6,"xp":250,"gold":75,"category":"Main","requires":-1},
+ {"id":16,"npc":10,"min":5,"name":"Canopy Spring","desc":"Climb to the hidden Canopy Spring and return to the local guide.","kind":"landmark","zone":6,"need":1,"xp":130,"gold":60,"category":"Side","requires":15,"landmark":0},
+ {"id":17,"npc":11,"min":10,"name":"Shroom Trail","desc":"Defeat 8 creatures in Mushroom Hollow.","kind":"kill","zone":7,"need":8,"xp":400,"gold":115,"category":"Main","requires":15},
+ {"id":18,"npc":11,"min":10,"name":"Amber Shelf","desc":"Climb to the hidden Amber Shelf and return to the local guide.","kind":"landmark","zone":7,"need":1,"xp":230,"gold":90,"category":"Side","requires":17,"landmark":1},
+ {"id":19,"npc":12,"min":15,"name":"Cavern Watch","desc":"Defeat 10 creatures in Crystal Caverns.","kind":"kill","zone":8,"need":10,"xp":550,"gold":155,"category":"Main","requires":17},
+ {"id":20,"npc":12,"min":15,"name":"Sapphire Gallery","desc":"Climb to the hidden Sapphire Gallery and return to the local guide.","kind":"landmark","zone":8,"need":1,"xp":330,"gold":120,"category":"Side","requires":19,"landmark":2},
+ {"id":21,"npc":13,"min":20,"name":"Ruins Recon","desc":"Defeat 12 creatures in Ancient Ruins.","kind":"kill","zone":9,"need":12,"xp":700,"gold":195,"category":"Main","requires":19},
+ {"id":22,"npc":13,"min":20,"name":"Forgotten Altar","desc":"Climb to the hidden Forgotten Altar and return to the local guide.","kind":"landmark","zone":9,"need":1,"xp":430,"gold":150,"category":"Side","requires":21,"landmark":3},
+ {"id":23,"npc":14,"min":25,"name":"Shadow Watch","desc":"Defeat 14 creatures in Shadowwood.","kind":"kill","zone":10,"need":14,"xp":850,"gold":235,"category":"Main","requires":21},
+ {"id":24,"npc":14,"min":25,"name":"Moon Shrine","desc":"Climb to the hidden Moon Shrine and return to the local guide.","kind":"landmark","zone":10,"need":1,"xp":530,"gold":180,"category":"Side","requires":23,"landmark":4},
+ {"id":25,"npc":0,"min":1,"name":"Daily Glade Patrol","desc":"Defeat 5 creatures in Crystal Glade. Resets each UTC day.","kind":"kill","zone":0,"need":5,"xp":130,"gold":45,"category":"Daily","requires":0,"daily":true},
+ {"id":26,"npc":2,"min":1,"name":"Path of Mastery","desc":"Spend a skill point in the skill book. Return to Kael.","kind":"action","zone":1,"need":1,"xp":130,"gold":40,"category":"Class","requires":-1,"event":"train"}
 ];
+for(const q of QUESTS){q.requires??=-1;q.category??=q.kind==="boss"?"Main":"Side";}
+export const LANDMARKS=["Canopy Spring", "Amber Shelf", "Sapphire Gallery", "Forgotten Altar", "Moon Shrine"].map((name,i)=>{const zone=i+6,f=MAPS[zone].platforms[MAPS[zone].platforms.length-4];return {id:i,zone,name,x:(f[0]+f[1])/2,y:f[2]};});
 export const BOSSES=[
  {zone:2,x:7150,species:4,name:'Thorn Regent',level:7,hp:390,damage:18},
  {zone:3,x:6250,species:5,name:'Willowheart',level:12,hp:650,damage:26},
@@ -41,9 +72,44 @@ export const BOSSES=[
 ];
 export const zoneIndex=p=>MAPS[p.zone]?p.zone:0;
 export const mapFor=p=>MAPS[zoneIndex(p)];
+export function tutorialActive(c){return c.tutorial?.status==='active';}
 export function ensureExplore(c){
- if(!c.exploration)c.exploration={discovered:[false,false,false,false,false],quests:QUESTS.map(()=>({state:0,count:0})),bind:0};
- return c.exploration;
+ const e=c.exploration??={discovered:[],quests:[],bind:tutorialActive(c)?TUTORIAL_ZONE:0,landmarks:[]};
+ e.discovered??=[];e.quests??=[];e.landmarks??=[];
+ while(e.discovered.length<MAPS.length)e.discovered.push(false);
+ while(e.quests.length<QUESTS.length)e.quests.push({state:0,count:0});
+ while(e.landmarks.length<LANDMARKS.length)e.landmarks.push(false);
+ if(!MAPS[e.bind]?.rest)e.bind=0;
+ // Old characters never have tutorial progress reset or get moved to the sanctuary.
+ c.tutorial??={status:'legacy'};
+ const today=new Date().toISOString().slice(0,10);
+ if(e.dailyDate!==today){for(const q of QUESTS)if(q.daily)e.quests[q.id]={state:0,count:0};e.dailyDate=today;}
+ return e;
+}
+export function available(c,q,e=ensureExplore(c)){
+ return c.level>=q.min&&(q.requires<0||e.quests[q.requires].state===2)&&(q.category!=='Tutorial'||tutorialActive(c));
+}
+export function questAction(p,event,amount=1){
+ if(!p.explore)return false;
+ const e=ensureExplore(p.c);let changed=false;
+ for(const q of QUESTS){const row=e.quests[q.id];
+  if(q.kind==='action'&&q.event===event&&row.state===1&&(q.category!=='Tutorial'||p.zone===TUTORIAL_ZONE)&&row.count<q.need){row.count=Math.min(q.need,row.count+amount);changed=true;}
+ }
+ return changed;
+}
+export function tutorialFlag(p,bit){
+ if(!p.explore||p.zone!==TUTORIAL_ZONE||!tutorialActive(p.c))return false;
+ const row=ensureExplore(p.c).quests[9];if(row.state!==1||(row.flags||0)&bit)return false;
+ row.flags=(row.flags||0)|bit;row.count++;return true;
+}
+export function tutorialMotion(p,dx,jumped,climber,save,checkpoint){
+ if(!p.explore||p.zone!==TUTORIAL_ZONE||!tutorialActive(p.c)||p.dead)return;
+ const row=ensureExplore(p.c).quests[9];if(row.state!==1)return;
+ let changed=false;
+ if(Math.abs(dx)>0&&p.foot===0&&!(row.flags&1)){row.distance=Math.min(150,(row.distance||0)+Math.abs(dx));if(row.distance>=150)changed=tutorialFlag(p,1)||changed;}
+ if(jumped)changed=tutorialFlag(p,2)||changed;
+ if(climber&&p.foot===climber.topId)changed=tutorialFlag(p,climber.kind===0?4:8)||changed;
+ if(changed){checkpoint(p);save();}
 }
 export function resetVertical(p){p.foot=0;p.climb=-1;p.climbLock=0;p.vertical=0;p.vy=0;p.y=544;}
 export function initExplore(p){if(p.explore)ensureExplore(p.c);resetVertical(p);}
@@ -91,15 +157,18 @@ export const nearTrainer=p=>p.zone===1&&near(p,850,150);
 export function nearStone(p){return near(p,mapFor(p).stone,105);}
 export function notice(p,text){p.rpgMessage=text;p.rpgMessageSeq=(p.rpgMessageSeq||0)+1;}
 export function tickDiscovery(p,save,checkpoint){
- if(!p.explore||p.dead||!nearStone(p))return false;
+ if(!p.explore||p.dead)return false;
  const e=ensureExplore(p.c),zone=zoneIndex(p);
- if(e.discovered[zone])return false;
- e.discovered[zone]=true;notice(p,'Discovered '+MAP_NAMES[zone]+' waystone');checkpoint(p);save();return true;
+ if(nearStone(p)&&!e.discovered[zone]){e.discovered[zone]=true;notice(p,'Discovered '+MAP_NAMES[zone]+' waystone');checkpoint(p);save();return true;}
+ for(const l of LANDMARKS)if(l.zone===zone&&!e.landmarks[l.id]&&Math.abs(p.x-l.x)<65&&Math.abs(p.y-l.y)<22){e.landmarks[l.id]=true;notice(p,'Discovered '+l.name);checkpoint(p);save();return true;}
+ return false;
 }
-export function questCount(c,q){
- const e=ensureExplore(c),state=e.quests[q.id];
+export function questCount(c,q,e=ensureExplore(c)){
+ const state=e.quests[q.id];
  if(q.kind==='collect')return Math.min(q.need,c.loot?.[q.material]||0);
  if(q.kind==='visit')return e.discovered[q.zone]?1:0;
+ if(q.kind==='landmark')return e.landmarks[q.landmark]?1:0;
+ if(q.kind==='talk')return state.state>0?1:0;
  return Math.min(q.need,state.count);
 }
 export function killProgress(p,e){
@@ -111,9 +180,9 @@ export function addXP(c,amount){const old=c.level;c.xp+=amount;while(c.level<200
 export function explorationFrame(p){
  if(!p.explore)return null;
  const e=ensureExplore(p.c);
- return {discovered:e.discovered,bind:e.bind,quests:QUESTS.map(q=>({state:e.quests[q.id].state,count:questCount(p.c,q)})),nearStone:nearStone(p),nearTrainer:nearTrainer(p)};
+ return {discovered:e.discovered,landmarks:e.landmarks,bind:e.bind,tutorial:p.c.tutorial.status,tutorialFlags:e.quests[9].flags||0,quests:QUESTS.map(q=>({state:e.quests[q.id].state,count:questCount(p.c,q,e),available:available(p.c,q,e)})),nearStone:nearStone(p),nearTrainer:nearTrainer(p)};
 }
-export const explorationActions=new Set(['questAccept','questTurnIn','fast','rest']);
+export const explorationActions=new Set(['questAccept','questTurnIn','fast','rest','tutorialSkip']);
 export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  if(!explorationActions.has(cmd.action))return false;
  if(!p.explore||p.dead)return true;
@@ -121,14 +190,21 @@ export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  const c=p.c,e=ensureExplore(c),current=zoneIndex(p);
  const reject=t=>{notice(p,t);return true;};
  const commit=t=>{notice(p,t);checkpoint(p);save();return true;};
+ const depart=status=>{c.tutorial.status=status;e.bind=0;p.zone=0;p.x=320;resetVertical(p);p.dir=1;p.move=0;p.motionRev++;p.attackUntil=0;p.attackSkill=-1;p.wardUntil=now+2000;};
+ if(cmd.action==='tutorialSkip'){
+  if(!tutorialActive(c)||current!==TUTORIAL_ZONE||!near(p,NPCS[6].x,135))return reject('Speak to Guide Mira to skip the tutorial.');
+  for(const q of QUESTS)if(q.category==='Tutorial'&&e.quests[q.id].state===1)e.quests[q.id]={state:0,count:0};
+  depart('skipped');return commit('Academy skipped. Welcome to Crystal Glade.');
+ }
  if(cmd.action==='fast'||cmd.action==='rest'){
   if(!nearStone(p))return reject('Stand beside the waystone.');
   if(now-p.lastCombatAt<5000)return reject('Wait until you are out of combat.');
   if(cmd.action==='rest'){
-   if(!MAPS[current].rest)return reject('Rest and bind at Crystal Glade or Lumenbrook.');
+   if(!MAPS[current].rest)return reject('Rest and bind at Crystal Glade, Lumenbrook or the sanctuary.');
    e.bind=current;p.hp=maxHP(p);p.mp=maxMP(p);return commit('Restored and bound to '+MAP_NAMES[current]);
   }
   const id=cmd.id;
+  if(tutorialActive(c)||id===TUTORIAL_ZONE)return reject('The sanctuary is only for new adventurers.');
   if(!MAPS[id]||!e.discovered[id]||!e.discovered[current])return reject('Discover that waystone first.');
   if(id===current)return reject('You are already here.');
   p.zone=id;p.x=MAPS[id].stone;resetVertical(p);p.move=0;p.motionRev++;p.attackUntil=0;p.attackSkill=-1;p.wardUntil=now+1200;
@@ -138,17 +214,18 @@ export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  const npc=NPCS[q.npc],row=e.quests[q.id];
  if(npc.zone!==current||!near(p,npc.x,135))return reject('Speak to '+npc.name+' to continue.');
  if(cmd.action==='questAccept'){
-  if(row.state!==0||c.level<q.min)return reject('Quest unavailable.');
-  row.state=1;row.count=0;return commit('Accepted: '+q.name);
+  if(row.state!==0||!available(c,q,e))return reject('Quest unavailable: complete its prerequisite or reach the required level.');
+  row.state=1;row.count=0;row.flags=0;if(q.id===9)row.distance=0;return commit('Accepted: '+q.name);
  }
- if(row.state!==1||questCount(c,q)<q.need)return reject('Quest objectives are not complete.');
+ if(row.state!==1||!available(c,q,e)||questCount(c,q)<q.need)return reject('Quest objectives are not complete.');
  if(q.kind==='collect')c.loot[q.material]-=q.need;
  row.state=2;const levelUp=addXP(c,q.xp);c.gold+=q.gold;
  if(levelUp){p.hp=maxHP(p);p.mp=maxMP(p);}
+ if(q.graduate){const bag=c.rpg?.inventory;if(bag){bag[80]=Math.min(999,bag[80]+3);bag[82]=Math.min(999,bag[82]+3);}depart('graduated');return commit('Graduated! +3 health and mana tonics. Welcome to Crystal Glade.');}
  return commit('Completed: '+q.name+'  +'+q.xp+' XP  +'+q.gold+' gold');
 }
 export function respawnPoint(p){
- const z=p.explore?ensureExplore(p.c).bind:zoneIndex(p);
+ const z=tutorialActive(p.c)?TUTORIAL_ZONE:p.explore?ensureExplore(p.c).bind:zoneIndex(p);
  const zone=MAPS[z]&&(!p.explore||MAPS[z].rest)?z:0;
  return {zone,x:320};
 }
