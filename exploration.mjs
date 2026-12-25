@@ -372,7 +372,7 @@ export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
     depart('graduated');return commit('Graduated at level 5! Wanderer training complete. Welcome to Crystal Glade.');
    }
    c.tutorial.stage=a.level+1;c.level=Math.max(c.level,a.level+1);c.xp=0;
-   if(r){if(a.level===1)r.ranks[0]=Math.max(1,r.ranks[0]);if(a.level===2)r.ranks[1]=Math.max(1,r.ranks[1]);if(a.level===3)r.ranks[2]=Math.max(1,r.ranks[2]);if(a.level===4)r.ranks[3]=Math.max(1,r.ranks[3]);}
+   if(r&&c.job===0){if(a.level===1)r.ranks[0]=Math.max(1,r.ranks[0]);if(a.level===3)r.ranks[2]=Math.max(1,r.ranks[2]);}
    const next=academyStage(c);e.bind=next.zone;e.discovered[next.zone]=true;p.zone=next.zone;p.x=320;resetVertical(p);p.dir=1;p.move=0;p.motionRev++;p.attackUntil=0;p.attackSkill=-1;p.wardUntil=now+2000;p.hp=maxHP(p);p.mp=maxMP(p);
    ensureExplore(c);return commit('Level '+c.level+'! '+MAP_NAMES[next.zone]+' unlocked.');
   }

@@ -4,6 +4,11 @@ import {nearTrainer,resetVertical,questAction,tutorialActive,freshAcademy} from 
 import {ZONES,LINKS,TUTORIAL_ZONE,isStarterZone} from './world.mjs';
 export {ZONES};
 export const WORLD_VERSION=5;
+export const SKILL_RULES_VERSION=2;
+export const RANK_LEVEL_STEP=4;
+export const WANDERER_UNLOCKS=[2,-1,4,-1,-1,-1];
+export const CLASS_UNLOCKS=[20,20,22,25];
+const ruleLevel=c=>freshAcademy(c)?Math.min(c.level,c.tutorial.stage||1):c.level;
 export const CLASS_NAMES=['Wanderer','Warrior','Mage','Ranger','Rogue','Cleric'];
 export const TITLES=[['Wayfarer','Starbound Vagabond'],['Iron Vanguard','Dawn Sentinel'],['Starweaver','Astral Sage'],['Wildwood Scout','Moonshot Warden'],['Nightblade','Eclipse Stalker'],['Dawnward','Celestial Keeper']];
 export const TALENTS=[
@@ -29,19 +34,56 @@ export function usable(c,id,slot=ITEMS[id]?.slot){
  const d=ITEMS[id];return !!d&&d.cat===0&&(slot===d.slot||(slot===11&&d.slot===9))&&c.level>=d.lv&&(d.cls<0||c.job===d.cls)&&(d.w<0||weapons[c.job]?.includes(d.w));
 }
 export function ensureProgress(c){
- if(c.rpg){c.rpg.talents??=Array(TALENTS.length).fill(0);c.rpg.spec??=-1;c.rpg.specRanks??=[0,0,0];c.rpg.reinforce??=Array(12).fill(0);c.rpg.titleId??=0;syncStarterSkills(c);return c.rpg;}
+ if(c.rpg){
+  c.rpg.talents??=Array(TALENTS.length).fill(0);c.rpg.spec??=-1;c.rpg.specRanks??=[0,0,0];c.rpg.reinforce??=Array(12).fill(0);c.rpg.titleId??=0;
+  syncStarterSkills(c);return c.rpg;
+ }
  const inventory=Array(ITEMS.length).fill(0),gear=Array(12).fill(-1);
  gear[3]=starter[c.job];gear[4]=45;
- if(c.origin==='v28'){inventory[80]=2;return c.rpg={inventory,gear,tier:0,ranks:[0,0,0,0,0,0],talents:Array(TALENTS.length).fill(0),spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};}
- inventory[30]=1;inventory[65]=1;inventory[75]=1;inventory[80]=5;inventory[82]=5;
- return c.rpg={inventory,gear,tier:0,ranks:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0),spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};
+ if(c.origin==='v28'){inventory[80]=2;}
+ else {inventory[30]=1;inventory[65]=1;inventory[75]=1;inventory[80]=5;inventory[82]=5;}
+ c.rpg={inventory,gear,tier:0,ranks:c.job===0?[0,0,0,0,0,0]:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0),spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};
+ syncStarterSkills(c);return c.rpg;
 }
-// Skipping is allowed, but does not grant levels or items. Natural leveling
-// unlocks the same baseline abilities after the character leaves the academy.
+// Idempotent migration: only the allowed Wanderer ranks survive. Their
+// removed rank investment automatically returns to the existing point budget.
+// Previously classed characters keep every acquired rank. New class choices
+// use milestone unlocks for the third/fourth ability.
 export function syncStarterSkills(c){
- if(c.origin==='v28'&&c.job===0&&c.rpg&&!freshAcademy(c)){
-  for(let i=0;i<4;i++)if(c.level>=i+2)c.rpg.ranks[i]=Math.max(1,c.rpg.ranks[i]||0);
+ const r=c.rpg;if(!r)return;
+ if(!Array.isArray(r.ranks))r.ranks=[0,0,0,0,0,0];
+ if(r.ranks.length>6)r.ranks.length=6;
+ if(c.job===0){
+  const lv=ruleLevel(c);
+  for(let i=0;i<6;i++){
+   const unlock=WANDERER_UNLOCKS[i];
+   if(unlock<0){r.ranks[i]=0;continue;}
+   if(lv>=unlock)r.ranks[i]=Math.max(1,r.ranks[i]||0);
+   else r.ranks[i]=0;
+  }
+ }else if(r.skillTrack===1){
+  for(let i=0;i<4;i++)if(c.level>=CLASS_UNLOCKS[i])r.ranks[i]=Math.max(1,r.ranks[i]||0);
  }
+}
+export function skillUnlockLevels(c){
+ if(c.job===0)return [...WANDERER_UNLOCKS, -1];
+ const base=c.rpg?.skillTrack===1?CLASS_UNLOCKS:[20,20,20,20];
+ const tiers=c.classPath==='v26'?[30,50]:[10,25];
+ return [...base,...tiers,30];
+}
+export function rankCap(c,id){
+ if(!c.rpg||!Number.isInteger(id)||id<0||id>=6||!skillRank(c,id))return 0;
+ const unlock=skillUnlockLevels(c)[id],level=c.job===0?ruleLevel(c):c.level;
+ // Acquired ranks are grandfathered. Only new training is level-gated.
+ return Math.max(c.rpg.ranks[id]||1,clamp(1+Math.floor((level-unlock)/RANK_LEVEL_STEP),1,5));
+}
+// Level needed for the next rank, including an unlearned first rank.
+export function nextRankLevel(c,id){
+ const unlock=skillUnlockLevels(c)[id];
+ if(!Number.isInteger(unlock)||unlock<0)return -1;
+ const rank=skillRank(c,id);
+ if(id===6)return rank? -1:unlock;
+ return rank>=5?-1:unlock+rank*RANK_LEVEL_STEP;
 }
 export function activeSets(c){
  const counts=Array(6).fill(0);if(!c.rpg)return [];
@@ -58,9 +100,17 @@ export function derive(c){
  if(signature(c))for(const [i,n] of SPECIALIZATIONS[c.rpg.spec].nodes.entries())if(n.stat!=='power')stats[n.stat]+=(c.rpg.specRanks[i]||0)*n.bonus;
  return stats;
 }
-export const points=c=>Math.max(0,c.level-1-((c.rpg?.ranks||[]).reduce((n,v)=>n+Math.max(0,v-1),0)));
-export function unlocked(c,id){return !!c.rpg&&Number.isInteger(id)&&id>=0&&id<7&&(id===6?!!signature(c):(id<4?(c.origin!=="v28"||c.job!==0||c.rpg.ranks[id]>0):c.rpg.tier>=id-3));}
-export function skillRank(c,id){return id===6?Number(!!signature(c)):c.rpg?c.rpg.ranks[id]||0:id<4?1:0;}
+export const points=c=>{syncStarterSkills(c);return Math.max(0,c.level-1-((c.rpg?.ranks||[]).reduce((n,v)=>n+Math.max(0,v-1),0)));};
+export function skillRank(c,id){
+ if(!Number.isInteger(id)||id<0||id>6)return 0;
+ if(!c.rpg)return id<4?1:0; // original non-expanded protocol
+ syncStarterSkills(c);
+ if(id===6)return Number(c.job!==0&&!!signature(c));
+ if(c.job===0)return WANDERER_UNLOCKS[id]>=0?c.rpg.ranks[id]||0:0;
+ if(id>=4&&c.rpg.tier<id-3)return 0;
+ return c.rpg.ranks[id]||0;
+}
+export function unlocked(c,id){return !!c.rpg&&skillRank(c,id)>0;}
 export const visibleGear=c=>c.rpg?c.rpg.gear.map((id,slot)=>usable(c,id,slot)?id:-1):Array(12).fill(-1);
 export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?[12,50,12,50][id-80]:25+d.lv*5+d.rarity*20;}
 export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','spec','specTrain','title','reinforce','cache','shortcut','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
@@ -77,7 +127,7 @@ export function addReward(p,e,random){
 }
 export function rpgFrame(p){
  const c=p.c,r=c.rpg;if(!r)return null;syncStarterSkills(c);
- return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),talents:r.talents,talentPoints:talentPoints(c),talentStart:c.origin==="v28"?10:4,spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
+ return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),skillRulesVersion:SKILL_RULES_VERSION,skillUnlockLevels:skillUnlockLevels(c),skillCaps:Array.from({length:6},(_,i)=>rankCap(c,i)),skillNextLevels:Array.from({length:7},(_,i)=>nextRankLevel(c,i)),rankLevelStep:RANK_LEVEL_STEP,talents:r.talents,talentPoints:talentPoints(c),talentStart:c.origin==="v28"?10:4,spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
 }
 export function portalList(zone){
  const z=ZONES[zone],a=[];
@@ -116,8 +166,9 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   r.inventory[id]--;p.hp=Math.min(maxHP(p),p.hp+d.heal);p.mp=Math.min(maxMP(p),p.mp+d.mana);p.potionAt=now+2500;return commit('Used '+d.label);
  }
  if(action==='train'){
-  if(id>=6||!unlocked(c,id))return reject('Advance your class to unlock this ability.');
-  if(r.ranks[id]>=5||points(c)<=0)return reject('No available skill points or maximum rank.');
+  if(id>=6||!unlocked(c,id))return reject('Learn this ability through level or class progression.');
+  if(points(c)<=0)return reject('No available skill points.');
+  if(r.ranks[id]>=rankCap(c,id))return reject(r.ranks[id]>=5?'Maximum skill rank reached.':'Next skill rank unlocks at level '+nextRankLevel(c,id)+'.');
   r.ranks[id]++;questAction(p,"train");return commit('Skill trained to rank '+r.ranks[id]);
  }
  if(action==='talent'){
@@ -160,7 +211,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   if(c.job!==0||c.level<20||id<1||id>5||tutorialActive(c))return reject('Graduate and reach level 20 as a Wanderer to choose a class.');
   // Keep prior items, transfer incompatible equipped weapon to bag before replacing.
   const old=r.gear[3];if(old>=0&&!addItem(c,old))return reject('Weapon inventory full.');
-  c.job=id;c.classPath='v26';r.tier=0;r.ranks=[1,1,1,1,0,0];r.gear[3]=starter[id];p.skillAt.fill(0);p.combo=0;
+  c.job=id;c.classPath='v26';r.tier=0;r.skillTrack=1;r.ranks=[1,1,0,0,0,0];syncStarterSkills(c);r.gear[3]=starter[id];p.skillAt.fill(0);p.combo=0;
   return commit('Class chosen: '+CLASS_NAMES[id]);
  }
  if(action==='travel'){

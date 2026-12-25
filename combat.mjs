@@ -23,6 +23,14 @@ const ADVANCED=[
  [skill('Dawn Chorus',20,3800,48,210,'hybrid','Heal allies and damage foes',{allies:true,area:true,targets:4}),skill('Celestial Halo',32,6500,78,230,'hybrid','Powerful radiant area heal and attack',{allies:true,area:true,targets:5,ward:2300})]
 ];
 for(let i=0;i<SKILLS.length;i++)SKILLS[i].push(...ADVANCED[i]);
+// Shared authoritative rank profile. Rank 1 is unchanged; higher ranks
+// improve power, secondary damage and timed utility without changing cost/CD.
+export function rankedSkill(def,rank,signatureRank=0){
+ const n=Math.max(0,Math.min(5,rank)-1),s={...def,power:Math.round(def.power*(1+n*.12+signatureRank*.15))};
+ for(const key of ['duration','ward','slow'])if(def[key])s[key]=Math.round(def[key]*(1+n*.08));
+ if(def.poison)s.poison=Math.round(def.poison*(1+n*.12));
+ return s;
+}
 export const MATERIALS=['Moss Pearl','Petal Dust','Bark Chip','Amber Wing','Mist Fur','Night Shard','Crystal Seed'];
 const SPECIES=[
  ['Mossling',1,50,5,64,165,0],['Sporecap',3,55,6,62,175,1],['Dewflutter',2,50,5,82,180,3],
@@ -179,8 +187,8 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   }
  }
  function cast(p,id,now){
-  const def=id===6?signature(p.c):SKILLS[p.c.job]?.[id],rank=skillRank(p.c,id);if(!def||!rank||(id>=4&&!unlocked(p.c,id))){notice(p,'Ability is locked',now);return;}
-  const s={...def,power:Math.round(def.power*(1+(rank-1)*.12+(id===6?(p.c.rpg?.specRanks[2]||0)*.15:0)))};
+  const def=id===6?signature(p.c):SKILLS[p.c.job]?.[id],rank=skillRank(p.c,id);if(!def||!rank||(p.c.rpg&&!unlocked(p.c,id))){notice(p,'Ability is locked',now);return;}
+  const s=rankedSkill(def,rank,id===6?(p.c.rpg?.specRanks[2]||0):0);
   if(now<p.actionAt||now<p.skillAt[id]){notice(p,'Ability is cooling down',now);return;}
   if(p.mp<s.cost){notice(p,'Not enough resource',now);return;}
   if(s.finisher&&p.combo<1){notice(p,'Build a combo point first',now);return;}

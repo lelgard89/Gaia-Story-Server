@@ -1,135 +1,31 @@
-GAIA STORY ALPHA v0.0.28 — A WANDERER'S BEGINNING
-=================================================================
-Install the matching client and server together. v28 uses worldVersion=5
-and explorationVersion=5 because world geometry and quest records changed.
+GAIA STORY MULTIPLAYER SERVER v0.0.36 — INSTALLATION
+==================================================
+Use together with the Alpha v0.0.36 GameMaker YYZ.
 
-RAILWAY / GITHUB
-1. Ask testers to log out. Back up the current repository, the v27 client,
-   and world.json from your existing Railway persistent volume. Preserve
-   the service, domain, volume mount, GAIA_DATA, GAIA_INVITES, HOST=0.0.0.0,
-   existing assigned PORT and other environment variables. Do not upload
-   world.json, invitation secrets, node_modules, or a replacement database.
-2. Extract Gaia_Story_Server_v28_Update.zip. In the existing server GitHub
-   repository's root, replace the thirteen runtime files in ONE commit:
-      server.mjs
-      combat.mjs
-      progression.mjs
-      catalog.mjs
-      exploration.mjs
-      remember.mjs
-      world.mjs                  (REQUIRED)
-      mastery.mjs                (REQUIRED)
-      admin.mjs                  (REQUIRED)
-      admin.html                 (REQUIRED)
-      admin.js                   (REQUIRED)
-      package.json
-      package-lock.json
-   The test scripts and release notes may be uploaded too. Do not create
-   another Railway service. Keep the startup command npm start (Node >=20).
-3. Let Railway redeploy. Check the log for:
-   Gaia Online Alpha v0.0.28 A Wanderer's Beginning (network 3 / 60 Hz / 15 Hz WebSocket)
-   Check https://gaia-story-server-production.up.railway.app/health
-   Expected: ok:true, release:"0.0.28", regions:16, worldVersion:5,
-   explorationVersion:5, combatVersion:2, rememberLogin:true, websocket:true.
-   Do not connect using the old v27 client: it deliberately receives an
-   update-required response instead of mismatched collision geometry.
-4. Import Gaia_Story_Alpha_v28.yyz into GameMaker. Run a Windows debug build
-   first. The original project identity and local save names are retained.
-   The title screen and Windows version now display 0.0.28.
-5. Sign in to your existing realm and use the checklist below.
+1. Back up your existing Railway persistent world.json, and keep all
+   existing environment variables, deployment configuration, Railway
+   service, domain and persistent volume. Do not reset the database.
+2. Extract this server ZIP into your existing server repository. Update
+   all matching files in a single commit on the branch Railway deploys.
+   The ZIP contains server source, tests and documentation only. Do not
+   upload account databases, credentials or node_modules.
+3. Let Railway redeploy the existing service (npm start / node server.mjs).
+4. Check the /health response: release 0.0.36, skillRulesVersion 2,
+   combatVersion 2, worldVersion 5, explorationVersion 5, network 3.
+5. Import the new YYZ with GameMaker and launch. Use the existing realm
+   URL and login. Test an existing character and a new Wanderer.
 
-SAVE MIGRATION
-All 11 previous region IDs, previous quest IDs 0–65, classes, appearances,
-inventory, materials, skill ranks, XP, gold, account password hashes,
-remembered-device token records, and used invitations are retained.
-Existing characters keep their saved region and X coordinate (vertical
-position re-enters on the ground as before) and are not forced to tutorial.
-New characters start at level 1 in Dawnpetal Arrival, zone 11.
-Existing active tutorial characters stay in old Dawnpetal Sanctuary (zone 5).
-Quest/discovery arrays extend lazily and existing values are preserved.
-Rollback: stop the new service before restoring the v27 server AND the
-pre-upgrade database backup. Backing up both is important: the old client
-does not understand new map IDs, quest records or extended world widths.
-Only restore a backup if necessary; post-upgrade progress would be lost.
+SAVE COMPATIBILITY
+No schema migration, database reset or new environment variable required.
+Previously earned class ranks remain untouched. Future class rank training
+is gated by the acquired skill's unlock level plus four levels per rank.
+Existing legacy advancement paths and skills remain available. Previously
+earned Wanderer skill ranks follow the existing v31 rules.
+Skill cost, cooldown, XP, level limits, talent and specialization point
+budgets, character classes and advancement levels remain unchanged.
+Higher-rank timed effects and poison now scale alongside power.
+An older v31-v35 client retains protocol compatibility, but may not show
+new support-effect values or accurate training advice. The v36 client can
+show the old realm's rules until you deploy the server update.
 
-LEGACY ACADEMY (previously created v26/v27 characters only)
-- Mira at x480: Trail Basics automatically begins; walk 150 px, jump, climb ladder
-  at x1030 (W), then rope at x1160 (W). Return to Mira (F).
-- Tarin at x760: defeat 3 practice creatures east of x1650, then
-  collect 2 personal drops with E. Return to Tarin for each quest.
-- Liora at x1040: open I and equip a spare item (if already equipped,
-  unequip and re-equip); then cast the first skill with 1.
-- Eryn at x1320: accept and turn in the graduation quest. You enter
-  Crystal Glade with the lesson rewards and three health + three mana tonics.
-- Experienced players can speak to Mira, click Skip academy, then confirm.
-  Skipping does not grant the graduation reward. The sanctuary is
-  inaccessible after leaving; death inside the active tutorial respawns
-  safely at its waystone. Completed objectives persist on the server.
-
-CLASS AND TALENTS
-- All new characters remain Wanderer until level 20. After leaving the
-  academy, visit Kael at Lumenbrook x850 and choose a permanent class.
-- New class advancements at 30 and 50; existing classes retain old gates.
-- K opens Abilities, Talent tree, Class path, Specialization and Titles. Each four levels awards
-  one passive talent point; spend it on a node once its prerequisites are met.
-- I opens the new bag; select an item or equipment slot before an action.
-
-TRAVEL
-Main route: Crystal Glade -> Lumenbrook Village -> Springleaf Reach ->
-Moonwillow Forest -> The Hollow. Original bosses remain at their old locations.
-New route: Lumenbrook's portal at x3200 -> Greenleaf Forest (level 5) ->
-Mushroom Hollow (10) -> Crystal Caverns (15) -> Ancient Ruins (20) ->
-Shadowwood (25). Travel by F at portals with level checks. Waystones
-are discovered by walking close; click a discovered region in the atlas
-while at a waystone and out of combat to fast-travel. The sanctuary is
-not a fast-travel destination. Rest and bind at the sanctuary (during
-tutorial), Crystal Glade or Lumenbrook. M opens the world atlas; click
-the minimap to open it too.
-
-CONTROLS
- A/D or Left/Right = move; Space = jump; W/S or Up/Down = climb
- F = talk, portal or waystone; Z = basic attack; 1–7 = abilities
- K = class and skills; I = inventory; J = quest journal; M = world atlas
- E = collect personal loot; Q/Y = health/mana tonics; R = respawn
- Enter = region chat; Esc = close panel or exit world
- Right-click hotbar to rearrange abilities.
- J: All / Active / Available / Complete, cycle quest type, Previous/Next,
- select a quest and Track or Stop tracking. Daily patrols reset at
- midnight UTC, not based on the player's local clock.
-
-SAVED LOGIN
-Save login and Auto login behave as before. A username and revocable
-256-bit device token are saved in the local INI, never the password.
-The INI is not an encrypted credential vault: enable on trusted devices
-only. Token hashes persist server-side, rotate on use, expire after 30
-days and are revoked by logout/forget or a new password login.
-
-LOCAL TESTING
-npm ci
-npm test
-Optional client logic simulation: extract the YYZ into ../game (or set
-GAIA_CLIENT_DIR to the extracted client directory) then run:
-node test-client-v28.mjs
-These tests use local temporary data, not your Railway database.
-
-See Gaia_Story_v28_Changelog_and_Testing.txt for the feature list and
-manual GameMaker/Railway test checklist. Actual Windows GameMaker
-compilation, visual rendering, and live Railway deployment remain to
-be verified by the owner. No new player data or deployment was performed
-on your live service by this update.
-
-NEW IN V27
-- F8 toggles Focus View; F11 toggles fullscreen. Display settings provide
-  up to 1920x1080 physical window, retaining 1280x720 logical canvas.
-- M opens the atlas; choose Local map to see your current region.
-- At level 30 visit Kael to choose one specialization. Key 7 casts the
-  new signature skill. At Runa you may reinforce equipment slots.
-- Set GAIA_ADMIN_KEY in Railway Variables to enable the private owner
-  web console. Follow ADMIN_GUIDE.txt. Do not share this secret with GMs.
-
-NEW IN V28 — FIVE STARTER REGIONS
-See the changelog for the full level-by-level instructions and tests.
-New players stay Wanderer until level 20. Academy stage milestones
-advance levels, not combat XP, and transfer to the next map.
-Existing characters and staff records are unchanged. Do not delete or
-reset a character that is in the previous tutorial.
+Local verification: npm ci; npm test (Node.js 20+).

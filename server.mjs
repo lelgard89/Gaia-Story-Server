@@ -8,7 +8,7 @@ import { createAdmin } from './admin.mjs';
 import { createCombat } from './combat.mjs';
 import {EXPLORE_VERSION,MAPS,explorationFrame,physicsStep,jump,respawnPoint,tickDiscovery,tutorialActive,tutorialMotion,mapFor,academyZone} from './exploration.mjs';
 import {issueRemember,rotateRemember,revokeRemember,matchesRemember,validRemember} from './remember.mjs';
-import {ZONES,WORLD_VERSION,zoneOf,widthOf,visibleGear,classTitle,displayTitle,portalList,rpgFrame,ensureProgress} from './progression.mjs';
+import {ZONES,WORLD_VERSION,SKILL_RULES_VERSION,zoneOf,widthOf,visibleGear,classTitle,displayTitle,portalList,rpgFrame,ensureProgress} from './progression.mjs';
 
 const scrypt = promisify(crypto.scrypt);
 const DATA = path.resolve(process.env.GAIA_DATA || './data');
@@ -93,7 +93,7 @@ async function body(req){
 }
 const validArray=(v,limits)=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=limits[i]);
 function health(){
- return {ok:true,release:'0.0.28',regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
+ return {ok:true,release:'0.0.36',skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
   population:players.size,capacity:LIMIT,connections:peers.size,maintenance:maintenance||closing,
   maintenanceMessage:maintenance||closing?(closing?'Realm restarting. Please reconnect shortly.':MAINTENANCE_MESSAGE):'',uptimeSeconds:Math.floor(process.uptime())};
 }
@@ -341,7 +341,7 @@ setInterval(()=>{
  for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue;}ws.alive=false;try{ws.ping();}catch{ws.terminate();}}
 },10000).unref();
 setInterval(()=>console.log('Gaia realm:',JSON.stringify({population:players.size,connections:peers.size,capacity:LIMIT,uptimeSeconds:Math.floor(process.uptime())})),60000).unref();
-server.listen(PORT,HOST,()=>console.log('Gaia Online Alpha v0.0.28 A Wanderer\'s Beginning (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
+server.listen(PORT,HOST,()=>console.log('Gaia Online Alpha v0.0.36 Skill Progression (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
 function shutdown(){
  if(closing)return;closing=true;checkpointAll();if(dirty)save();
  for(const ws of wss.clients){sendWS(ws,{type:'maintenance',message:'Realm restarting. Please reconnect shortly.'});try{ws.close(1012,'Realm restarting');}catch{ws.terminate();}}

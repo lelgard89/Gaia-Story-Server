@@ -1,0 +1,115 @@
+GAIA STORY ALPHA v0.0.36 — SKILLS & PROGRESSION 2.0
+====================================================
+Complete native GameMaker project based on working Alpha v0.0.35.
+Companion multiplayer server based on v0.0.31.
+
+INSTALL — SERVER UPDATE REQUIRED FOR NEW RULES
+1. Back up the existing Railway persistent world.json and keep your
+   existing variables, domain and volume. Do not reset the database.
+2. Extract the companion server ZIP over the same source repository
+   deployed on Railway, commit the updated files and allow redeployment.
+   No credentials, account database, or node_modules are included.
+3. Verify /health: release 0.0.36, skillRulesVersion 2.
+4. Import the new YYZ as a separate project in GameMaker, run, and use
+   your existing realm URL and account.
+
+CORE PROGRESSION — AUTHORITATIVE SERVER
+- Wanderer starts with basic attack only. Crescent Strike is unlocked
+  at level 2, Mend at level 4, with the beginner academy stage gates
+  still enforced. Rank unlocks occur every four levels thereafter.
+- Permanent class selection at level 20 with Kael in Lumenbrook.
+  For new class paths, two class abilities unlock at level 20, the
+  third at level 22, fourth at level 25, first advancement at level 30
+  and second advancement at level 50. All 15 specializations at
+  level 30 remain available, each specific to its parent class.
+- New class ability upgrades now require four additional character
+  levels per rank. Example: level-20 ability ranks 1–5 become eligible
+  at levels 20, 24, 28, 32 and 36. Rank 1 is learned automatically
+  when its level/class or trainer requirement is fulfilled; later
+  ranks cost one skill point and must be trained.
+- Existing class ranks remain earned. New training respects the
+  corresponding milestone. Preserve previously chosen classes,
+  specializations, XP, items, talents, ranks and legacy advancement/
+  skill-unlock paths. Wanderer normalization remains as in v31.
+- Exact next rank levels and caps are sent by the server. Training
+  continues to reject early upgrades, unavailable skills and SP
+  overspending. No save schema migration or reset.
+
+SKILL EFFECTS
+- Rank 1 stats are unchanged.
+- Each additional rank adds 12% of base power to damage, healing or
+  mana restored (existing scaling). Higher rank also adds 12% of
+  base poison damage per tick and 8% of base duration to ward, buff
+  and slow effects, rounded to the nearest integer unit.
+- For example, Battle Cry lasts 8s at rank 1 and 10.56s at rank 5;
+  Venom Blade poison rises from 6 to 9 base damage per tick.
+- Rank 5 has +48% of base power and +32% base timed-effect duration.
+  Damage shown in the skill book is base power, not final damage;
+  gear, level, critical hits, buffs, combos and targets still matter.
+- No new skills, changes to cost, cooldowns, range, hit count, combat
+  costs, XP curves, level cap, or skill/talent/spec point budgets.
+- All signature mastery bonuses retain the existing +15% power per
+  mastery rank. No new progression currencies or permanent choices.
+
+SKILL BOOK (K)
+- Six tabs: Abilities, Talent tree, Class path, Specialization, Titles,
+  Journey. Cleaner details use the actual ability catalogue.
+- Current versus next rank power, healing, duration or poison, resource
+  cost, cooldown, target count/range, rank cap, next required level and
+  a context-sensitive train button. Gold indicates available ranks.
+- Locked abilities show their learning requirement and cannot be
+  trained/cast. Learned class abilities can be assigned to keys 1–6.
+  Wanderer bindings stay fixed; signature stays on key 7.
+- Talent nodes show real first-point level, prerequisite, current and
+  next cumulative bonus, available or missing points and max rank.
+- All five classes can be previewed before choosing: first four skills,
+  resource type, class identity and permanent-choice confirmation.
+  Wanderer skill investment is returned on permanent class selection
+  (existing behavior). Specialization pane shows signature base power.
+- The v36 client still works with older server rules, with a Legacy
+  realm label and v31-style caps and effect previews.
+
+JOURNEY ROADMAP
+- Open K > Journey (the default on a fresh level-1 character).
+- Eleven selectable milestones: arrival, Crescent Strike, Mend,
+  graduation, first talent point, class choice, third/fourth class
+  abilities, first/final advancement and specialization.
+- Live level, experience progress, available SP/TP and next talent
+  point. Actual legacy advancement levels are reflected in the list.
+- Click a milestone to learn what to do and open its related skill,
+  class, specialization or field-guide page, without sending any
+  server training or travel command. A level-1 player may preview
+  progression, but still has only basic attack and no extra abilities.
+
+PRESERVED
+All v35/earlier map, movement, jump, climb, sounds, nameplates, GM titles,
+account administration, minimap/atlas, inventory, equipment, quests,
+five starter zones, field guide, existing classes and specializations.
+The changes are limited to the skill and progression UI and the
+authoritative server rank/effect rules.
+
+VALIDATION
+- 31 client regression checks passed, including 180 exact skill effect
+  preview profiles, 11 journey milestone controls and all five class
+  previews; also prior gameplay/UI/physics/sound checks.
+- Three mocked native display/menu layout checks passed.
+- All 17 existing server suites passed, plus new v36 tests:
+  150 rank milestone cases across five classes and 30 class skills,
+  full skill and signature rank formulas, grandfathered ranks, and
+  nine actual authoritative ranked-effect casts.
+- Native YYZ repacked and verified against project files. Server ZIP
+  excludes any player database, credentials and node_modules.
+- Native GameMaker IDE compile, actual UI rendering/gameplay, and live
+  Railway deployment were not available in this environment.
+
+SUGGESTED PLAYTEST
+[ ] Back up, deploy server, verify health, import new YYZ and log in.
+[ ] Level 1: K opens Journey; no learned skills.
+[ ] Level 2/4: Strike/Mend unlock; verify fixed bindings.
+[ ] Check selected skill effects, blocked rank, rank unlocked at correct
+    milestone, training consumes exactly one SP.
+[ ] Inspect all five class previews. Existing character retains rank and
+    class. Class selection still requires level 20 and mentor.
+[ ] Train a utility skill and verify its longer effect; try other skills.
+[ ] Check talent requirements, specialization previews and key 7.
+[ ] Verify prior inventory, quest, animation, voice-free SFX and climbing.
