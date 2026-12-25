@@ -1,0 +1,121 @@
+GAIA STORY ALPHA v0.0.27 — ADVENTURE & CLASS MASTERY
+=================================================
+Install the matching v27 GameMaker project and server together.
+Release 0.0.27 | worldVersion 4 | explorationVersion 4 | combatVersion 2
+
+WORLD & USER EXPERIENCE
+- Larger adaptive desktop window, up to 1920x1080 on a large display,
+  1600x900 on a suitable desktop, with smaller-display fallback.
+  Existing 1280x720 logical game view scales to the selected window.
+  Four resolution choices and F11 fullscreen. Existing saved display
+  preferences are honored. No new world geometry or assets are replaced.
+- F8 toggles Focus View (new default) and fuller world detail.
+  Reduces decorative background density, unnecessary distant labels,
+  and HUD distractions. Clearer player nameplates, enemy warnings,
+  quest target markers, ladder highlights and minimap.
+- M or minimap opens atlas/local map: view platforms, ladders,
+  NPCs, treasure, landmarks, waystones, portals, rares/bosses,
+  player position, tracked quest marker and visible region.
+- Ladder/rope docking snaps to the nearest connector when within
+  range. Hold W/S or Up/Down to climb, release to pause. Horizontal
+  input with no vertical input or jumping releases the ladder.
+  Diagonal climbing no longer detaches. Client/server motion matched.
+- Tutorial, Wanderer-first journey and level-20 class selection retained.
+  Existing characters preserve their saved progress.
+
+CLASS MASTERY (ONLINE REALM)
+K opens Abilities / Talent tree / Class path / Specialization / Titles.
+Visit Kael at Lumenbrook Village, x850, at level 30+ to choose one
+permanent specialization within your existing class. Each has three
+passive/signature talent nodes with up to three ranks each: 45 nodes
+across the 15 paths. Earn one specialization point at level 30 and
+one more every five levels. First node precedes the other two.
+Each path has its own seventh active ability (key 7); the skill uses
+server-authoritative mana, cooldown, healing, damage or other effects.
+
+Warrior: Berserker, Guardian, Blade Master
+Mage: Pyromancer, Frostweaver, Arcanist
+Ranger: Marksman, Beastmaster, Windstalker
+Rogue: Assassin, Shadowblade, Trickster
+Cleric: Templar, Lifeweaver, Oracle
+Regular class skills/talent points remain. Wanderers below 20 receive
+25% additional combat XP on the expanded realm.
+
+EQUIPMENT & COMBAT
+- I: inventory and equipment inspection with matching set counter.
+  Verdant and higher armor sets provide 3-piece/5-piece bonuses.
+- Runa the smith at Lumenbrook x1150 reinforces occupied equipment
+  slots (ranks 1–5). The bonus stays with the slot, not the individual
+  item and applies only while equipped. Each next rank costs
+  60 gold per next rank plus two Bark Chips.
+- Nine new regional rare enemies; 365 total enemies across all maps.
+  Rares feature lunging, caster and bulwark patterns, visible attack
+  telegraphs and rewards. Bosses and old monster IDs are retained.
+- Specialization skill visuals and improved impact/slow/poison feedback.
+
+EXPLORATION & QUESTS
+- 66 total quests, up from 47, including the ten-chapter Lantern
+  Chronicle storyline and nine rare hunts. Start the Chronicle
+  with Tess in Crystal Glade (x690).
+- 11 additional NPCs (36 total), 10 discoverable one-time caches,
+  and 10 unlockable regional shortcut passages. F interacts when near.
+- Caches, hunts, chapter rewards, discovery and shortcut unlocks
+  persist per character. Existing maps, portals, waystones, tutorial,
+  and skill/inventory data are preserved.
+
+PLAYER TITLES & STAFF
+- Nine selectable title entries, including the current class title.
+  Unlock titles through milestones and exploration; choose in K > Titles.
+  Player titles appear above names; staff badge <GM> is separate
+  and is assigned by the server, not by editable client data.
+- Owner-only web administration at /admin (see ADMIN_GUIDE.txt).
+  Search registered accounts and characters, promote/demote GMs,
+  rename usernames/characters, reset passwords, enable/disable accounts,
+  clear mute, edit character level/XP/gold/custom title and view audit.
+  Edits deliberately revoke existing sessions and saved-device tokens.
+  Lowering levels does not erase already-earned progression or items.
+  No password hashes, tokens, or old passwords are displayed.
+- GM commands: /announce message, /kick Character, /mute Character
+  (15 minutes), /unmute Character. Moderators cannot target another GM.
+  GMs do not receive owner-console access or the owner key.
+
+INSTALLATION
+See INSTALL.txt in server ZIP. Deploy client and server together on the
+same Railway service/volume; back up world.json first. No live deployment
+or edits to your actual accounts were made by this release.
+
+VERIFICATION
+14 server test suites passed: combat, progression, exploration,
+legacy, v25/v26/v27, network protocol and administration. Local actual
+HTTP/WebSocket tests covered login, GM role verification, staff commands,
+account edits, password resets, token revocation and restart persistence.
+Client logic simulation passed across all 11 maps (10–120 FPS), ladder
+movement, tutorial, saved login, quest/inventory/talent/specialization/
+title controls, cache/shortcut interactions and the full local map.
+Native GameMaker compilation, actual visual appearance, monitor-specific
+scaling and the live Railway service have not been tested here.
+
+MANUAL ACCEPTANCE CHECKLIST
+[ ] Back up current service and volume, deploy matching v27, check /health.
+[ ] Import YYZ, compile Windows debug build, log in existing account.
+[ ] Create new Wanderer, complete or skip the tutorial; verify retention
+    of existing characters and level-20 class selection.
+[ ] Try larger display size, resize, fullscreen F11 and F8 focus toggle.
+[ ] Climb at multiple heights, hold diagonal, stop, descend, jump off.
+    Verify nearby labels, titles and telegraphs at different screen sizes.
+[ ] M: compare local map and actual platforms, waystone, marker and portals.
+[ ] At level 30, confirm a specialization, invest nodes and use 7.
+[ ] Equip matching items, reinforce at Runa, test set bonuses.
+[ ] Accept Chronicle, discover cache, defeat a rare, unlock a shortcut;
+    rejoin to verify persistence and no duplicated rewards.
+[ ] With admin key set, create a disposable test account, promote it GM,
+    verify badge in chat/above name from second client, test GM commands.
+[ ] Change test username, character title and gold; verify reconnect.
+    Reset test password, disable/re-enable account, verify audits.
+[ ] Restart the server and confirm persistence. Never share owner key.
+
+Design decisions: new content targets multiplayer; offline/local systems
+retain their prior gameplay, with the larger physical window. Logical
+field of view remains 1280x720. Specializations unlock at level 30 and
+are permanent. Staff rank is account-wide. Account management is an
+owner web tool; no account/password data is exposed in the game client.

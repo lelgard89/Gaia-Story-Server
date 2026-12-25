@@ -1,8 +1,9 @@
+import {SPECIALIZATIONS,PLAYER_TITLES,titleUnlocked,specPoints,signature,earnedTitle,SET_NAMES} from './mastery.mjs';
 import {ITEMS} from './catalog.mjs';
 import {nearTrainer,resetVertical,questAction,tutorialActive} from './exploration.mjs';
 import {ZONES,LINKS,TUTORIAL_ZONE} from './world.mjs';
 export {ZONES};
-export const WORLD_VERSION=3;
+export const WORLD_VERSION=4;
 export const CLASS_NAMES=['Wanderer','Warrior','Mage','Ranger','Rogue','Cleric'];
 export const TITLES=[['Wayfarer','Starbound Vagabond'],['Iron Vanguard','Dawn Sentinel'],['Starweaver','Astral Sage'],['Wildwood Scout','Moonshot Warden'],['Nightblade','Eclipse Stalker'],['Dawnward','Celestial Keeper']];
 export const TALENTS=[
@@ -22,35 +23,45 @@ const weapons=[[0,1,2],[1,5],[2],[3],[4],[2,5]],starter=[0,24,6,12,18,6];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const zoneOf=p=>Number.isInteger(p?.zone)&&ZONES[p.zone]?p.zone:0;
 export const widthOf=p=>p?.expanded===false?2600:ZONES[zoneOf(p)].width;
+export const displayTitle=c=>earnedTitle(c,classTitle(c));
 export const classTitle=c=>c.rpg?.tier?TITLES[c.job][c.rpg.tier-1]:CLASS_NAMES[c.job];
 export function usable(c,id,slot=ITEMS[id]?.slot){
  const d=ITEMS[id];return !!d&&d.cat===0&&(slot===d.slot||(slot===11&&d.slot===9))&&c.level>=d.lv&&(d.cls<0||c.job===d.cls)&&(d.w<0||weapons[c.job]?.includes(d.w));
 }
 export function ensureProgress(c){
- if(c.rpg){c.rpg.talents??=Array(TALENTS.length).fill(0);return c.rpg;}
+ if(c.rpg){c.rpg.talents??=Array(TALENTS.length).fill(0);c.rpg.spec??=-1;c.rpg.specRanks??=[0,0,0];c.rpg.reinforce??=Array(12).fill(0);c.rpg.titleId??=0;return c.rpg;}
  const inventory=Array(ITEMS.length).fill(0),gear=Array(12).fill(-1);
  gear[3]=starter[c.job];gear[4]=45;
  inventory[30]=1;inventory[65]=1;inventory[75]=1;inventory[80]=5;inventory[82]=5;
- return c.rpg={inventory,gear,tier:0,ranks:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0)};
+ return c.rpg={inventory,gear,tier:0,ranks:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0),spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};
+}
+export function activeSets(c){
+ const counts=Array(6).fill(0);if(!c.rpg)return [];
+ for(const slot of [0,2,4,6,7,10]){const id=c.rpg.gear[slot];if(usable(c,id,slot))counts[ITEMS[id].rarity]++;}
+ return counts.map((count,id)=>({id,name:SET_NAMES[id],count})).filter(s=>s.id>=1&&s.count>=3);
 }
 export function derive(c){
- const stats={atk:0,armor:0,hp:0,mp:0};if(!c.rpg)return stats;
- for(const [slot,id] of c.rpg.gear.entries())if(usable(c,id,slot)){const d=ITEMS[id];stats.atk+=d.atk;stats.armor+=d.armor;stats.hp+=d.hp;stats.mp+=d.mp;}
+ const stats={atk:0,armor:0,hp:0,mp:0,crit:0};if(!c.rpg)return stats;
+ for(const [slot,id] of c.rpg.gear.entries())if(usable(c,id,slot)){const d=ITEMS[id];stats.atk+=d.atk;stats.armor+=d.armor;stats.hp+=d.hp;stats.mp+=d.mp;
+ const rank=c.rpg.reinforce?.[slot]||0; if(slot===3)stats.atk+=rank*2;else {stats.armor+=rank;stats.hp+=rank*3;}
+ }
  for(const [id,rank] of (c.rpg.talents||[]).entries()){const t=TALENTS[id];if(t)stats[t.stat]+=rank*t.bonus;}
+ for(const set of activeSets(c)){stats.armor+=set.id*2;stats.hp+=set.id*12;if(set.count>=5){stats.atk+=set.id*3;stats.mp+=set.id*8;}}
+ if(signature(c))for(const [i,n] of SPECIALIZATIONS[c.rpg.spec].nodes.entries())if(n.stat!=='power')stats[n.stat]+=(c.rpg.specRanks[i]||0)*n.bonus;
  return stats;
 }
 export const points=c=>Math.max(0,c.level-1-((c.rpg?.ranks||[]).reduce((n,v)=>n+Math.max(0,v-1),0)));
-export function unlocked(c,id){return !!c.rpg&&Number.isInteger(id)&&id>=0&&id<6&&(id<4||c.rpg.tier>=id-3);}
-export function skillRank(c,id){return c.rpg?c.rpg.ranks[id]||0:id<4?1:0;}
+export function unlocked(c,id){return !!c.rpg&&Number.isInteger(id)&&id>=0&&id<7&&(id===6?!!signature(c):(id<4||c.rpg.tier>=id-3));}
+export function skillRank(c,id){return id===6?Number(!!signature(c)):c.rpg?c.rpg.ranks[id]||0:id<4?1:0;}
 export const visibleGear=c=>c.rpg?c.rpg.gear.map((id,slot)=>usable(c,id,slot)?id:-1):Array(12).fill(-1);
 export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?[12,50,12,50][id-80]:25+d.lv*5+d.rarity*20;}
-export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
+export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','spec','specTrain','title','reinforce','cache','shortcut','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
 export function addItem(c,id,amount=1){if(!c.rpg||!ITEMS[id])return false;const bag=c.rpg.inventory,cap=ITEMS[id].cat===0?99:999; if(bag[id]+amount>cap)return false;bag[id]+=amount;return true;}
 export function addReward(p,e,random){
  if(!p.c.rpg)return '';
  const c=p.c,roll=random();let id=-1;
  if(roll<.3){
-  const levelCap=Math.min(25,Math.max(c.level,e.level));
+  const levelCap=Math.min(200,Math.max(c.level,e.level));
   const eligible=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&d.lv<=levelCap&&usable({...c,level:levelCap},i));
   if(eligible.length)id=eligible[Math.min(eligible.length-1,Math.floor(random()*eligible.length))].i;
  }else if(roll<.55)id=random()<.5?80:82;
@@ -58,7 +69,7 @@ export function addReward(p,e,random){
 }
 export function rpgFrame(p){
  const c=p.c,r=c.rpg;if(!r)return null;
- return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),talents:r.talents,talentPoints:talentPoints(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
+ return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),talents:r.talents,talentPoints:talentPoints(c),spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
 }
 export function portalList(zone){
  const z=ZONES[zone],a=[];
@@ -96,7 +107,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   r.inventory[id]--;p.hp=Math.min(maxHP(p),p.hp+d.heal);p.mp=Math.min(maxMP(p),p.mp+d.mana);p.potionAt=now+2500;return commit('Used '+d.label);
  }
  if(action==='train'){
-  if(!unlocked(c,id))return reject('Advance your class to unlock this ability.');
+  if(id>=6||!unlocked(c,id))return reject('Advance your class to unlock this ability.');
   if(r.ranks[id]>=5||points(c)<=0)return reject('No available skill points or maximum rank.');
   r.ranks[id]++;questAction(p,"train");return commit('Skill trained to rank '+r.ranks[id]);
  }
@@ -104,6 +115,28 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   if(!talentReady(c,id))return reject('Reach the required level and train the previous talent.');
   if(r.talents[id]>=3||talentPoints(c)<=0)return reject('No talent points or maximum rank.');
   r.talents[id]++;return commit('Talent learned: '+TALENTS[id].name+' rank '+r.talents[id]);
+ }
+ if(action==='spec'){
+  if(c.job===0||c.level<30||tutorialActive(c)||!nearTrainer(p))return reject('Reach level 30 and visit Kael in Lumenbrook.');
+  if(r.spec>=0||SPECIALIZATIONS[id]?.job!==c.job)return reject('Choose one specialization from your class.');
+  r.spec=id;r.specRanks=[0,0,0];questAction(p,'specialize');return commit('Specialization chosen: '+SPECIALIZATIONS[id].name);
+ }
+ if(action==='specTrain'){
+  if(!signature(c)||id>=3)return reject('Choose a specialization first.');
+  const n=SPECIALIZATIONS[r.spec].nodes[id];if(r.specRanks[id]>=3||specPoints(c)<1||(n.pre>=0&&r.specRanks[n.pre]<1))return reject('Requires talent points and prerequisite.');
+  r.specRanks[id]++;return commit('Specialization talent learned: '+n.name);
+ }
+ if(action==='title'){
+  if(!titleUnlocked(c,id))return reject('Complete the title requirement first.');
+  if(c.customTitle)return reject('An owner-assigned title is active.');
+  r.titleId=id;return commit('Title selected: '+PLAYER_TITLES[id].name);
+ }
+ if(action==='reinforce'){
+  if(p.zone!==1||Math.abs(p.x-1150)>140||Math.abs(p.y-544)>35)return reject('Visit smith Runa in Lumenbrook.');
+  if(id>=12||!usable(c,r.gear[id],id))return reject('Equip an eligible item first.');
+  const rank=r.reinforce[id],gold=60*(rank+1),material=2*(rank+1);
+  if(rank>=5||c.gold<gold||(c.loot?.[2]||0)<material)return reject('Need gold and Bark Chips, or already maximum rank.');
+  c.gold-=gold;c.loot[2]-=material;r.reinforce[id]++;return commit('Equipment slot reinforced to +'+r.reinforce[id]);
  }
  if(action==='advance'){
   if(c.job===0)return reject('Choose a permanent class at level 20 before advancing.');

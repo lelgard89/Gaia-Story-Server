@@ -10,19 +10,19 @@ let srv,ws;
 async function start(){srv=spawn(process.execPath,[new URL('./server.mjs',import.meta.url).pathname],{env:{...process.env,HOST:'127.0.0.1',PORT:String(port),GAIA_DATA:data},stdio:['ignore','ignore','inherit']});for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok)return}catch{}await sleep(50)}throw Error('startup failed');}
 async function stop(){if(ws){ws.terminate();ws=undefined;}if(srv){const done=new Promise(r=>srv.once('exit',r));srv.kill();await done;srv=undefined;}}
 async function post(route,b,token=''){const r=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({protocol:1,...b})});return {status:r.status,...await r.json()};}
-const version={worldVersion:3,explorationVersion:3};
+const version={worldVersion:4,explorationVersion:4};
 const frames=[];
 async function wait(pred,timeout=4000){const start=Date.now();while(Date.now()-start<timeout){const i=frames.findIndex(pred);if(i>=0)return frames.splice(i,1)[0];await sleep(10);}throw Error('frame timeout');}
 try{
  await start();
- let h=await(await fetch(base+'/health')).json();assert.equal(h.worldVersion,3);assert.equal(h.explorationVersion,3);
+ let h=await(await fetch(base+'/health')).json();assert.equal(h.worldVersion,4);assert.equal(h.explorationVersion,4);
  let login=await post('/login',{user:'tester',password:pw,remember:true});assert.ok(login.ok);
  const token=login.token;
  assert.equal((await post('/join',{slot:0,worldVersion:1,explorationVersion:1},token)).status,409);
  let j=await post('/join',{slot:0,...version},token);assert.equal(j.zone,1);assert.equal(j.players[0].gold,543);assert.equal(j.exploration.quests[0].state,2);assert.equal(j.exploration.discovered.length,11);assert.equal(j.exploration.tutorial,'legacy');assert.equal(j.zoneWidth,8200);
  j=await post('/pulse',{seq:1,move:0,vertical:0,jump:false,attack:false,skill:-1,pickup:false,rpg:{action:'talent',id:0}},token);assert.equal(j.rpg.talents[0],1);assert.equal(j.rpg.talentPoints,1);
  await post('/leave',{},token);
- let c=await post('/create',{worldVersion:3,name:'Academy',job:1,look:[0,0,0,0,0,0],extra:[0,0,0,0,0,0,0]},token);assert.ok(c.ok);assert.equal(c.characters.length,2);assert.equal(c.characters[1].job,0);
+ let c=await post('/create',{worldVersion:4,name:'Academy',job:1,look:[0,0,0,0,0,0],extra:[0,0,0,0,0,0,0]},token);assert.ok(c.ok);assert.equal(c.characters.length,2);assert.equal(c.characters[1].job,0);
  j=await post('/join',{slot:1,...version},token);assert.equal(j.zone,5);assert.equal(j.exploration.tutorial,'active');assert.equal(j.players[0].x,320);assert.equal(j.exploration.bind,5);assert.equal(j.exploration.quests[9].state,1);assert.equal(j.players[0].job,0);
  ws=new WebSocket('ws://127.0.0.1:'+port+'/realm');ws.on('message',d=>frames.push(JSON.parse(d.toString())));await new Promise((res,rej)=>{ws.once('open',res);ws.once('error',rej);});
  ws.send(JSON.stringify({type:'auth',protocol:1,...version,slot:1,token}));await wait(f=>f.type==='welcome'&&f.zone===5);

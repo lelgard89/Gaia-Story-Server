@@ -1,0 +1,44 @@
+GAIA STORY — PRIVATE REALM ADMINISTRATION
+=========================================
+1. Deploy the v27 server to the existing Railway service.
+2. In Railway, open the server service > Variables. Add GAIA_ADMIN_KEY
+   with a new, randomly generated high-entropy secret at least 32
+   characters long (40+ recommended). A password manager or
+   "openssl rand -hex 32" can generate one. Never place it in GitHub,
+   the YYZ, a URL, screenshots or player chat. Keep it owner-only.
+3. Redeploy and open the service's HTTPS domain followed by /admin.
+   If your prior domain is unchanged:
+   https://gaia-story-server-production.up.railway.app/admin
+4. Paste the key into the owner console. It is held in page memory
+   only. Close the page when done. Rotate it in Railway if compromised.
+5. Search/select a registered account, edit its role to Game Master,
+   and save. The player must log in again. All characters of that
+   account show a server-verified <GM> badge.
+6. Use the account and selected character fields to edit registered
+   records. You can rename, reset password (12–72 characters), enable
+   or disable login, clear a mute, edit name, level, XP, gold and
+   a custom title. Clear a custom title to restore normal title display.
+   A save or reset revokes active sessions and remembered devices.
+   Disabled accounts are retained, not deleted. Passwords are never
+   recovered or displayed. Account edits do not erase existing gear,
+   quests or talents. Avoid lowering levels unless intentional.
+7. Audit records identify changes and moderation events (last 500).
+   Back up the persistent world.json before major account changes.
+
+GM IN-GAME CHAT COMMANDS
+/announce Your message
+/kick CharacterName
+/mute CharacterName
+/unmute CharacterName
+Mute duration: 15 minutes. Only staff may execute these commands.
+GMs cannot target other GMs or use the private owner console without
+its secret. Ordinary players cannot forge the GM badge or custom title.
+
+SECURITY
+No default key. /admin is disabled unless the key length is at least 32.
+The server checks bearer authentication and rate limits failed attempts;
+passwords remain scrypt-hashed and existing login tokens are revoked
+after account edits. Use HTTPS and a strong unique key. This is a simple
+single-owner console, not a multi-admin identity/2FA management system.
+Do not expose its key to staff or client code. Local tests use temporary
+accounts and data only.

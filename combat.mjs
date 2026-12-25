@@ -1,4 +1,5 @@
 /** Authoritative online combat. The client never supplies damage, loot, HP, mana or position. */
+import {signature} from './mastery.mjs';
 import {MAPS,BOSSES,initExplore,resetVertical,killProgress,applyExplore,respawnPoint,questAction} from './exploration.mjs';
 import {ITEMS} from './catalog.mjs';
 import {ZONES,zoneOf,derive,ensureProgress,skillRank,unlocked,addReward,addItem,usable,applyRpg,validCommand} from './progression.mjs';
@@ -44,7 +45,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   for(const [i,x] of map.spawns.entries()){
    const regional=zone>=5,variant=i%3,species=regional?[[0,2,3],[4,5,2],[1,3,5],[0,2,5],[4,6,5],[1,4,6]][zone-5][variant]:i%SPECIES.length,d=SPECIES[species],boost=[0,0,1,6,12][zone]??0;
    const lvl=regional?map.min+variant:d[1]+boost,hp=zone===5?30+variant*7:regional?45+lvl*9:d[2]+boost*8;
-   enemies.push({id:enemies.length+1,zone,species,name:regional?REGIONAL_SPECIES[zone-5][variant]:d[0],level:lvl,maxhp:hp,hp,damage:zone===5?3+variant:regional?4+lvl:d[3]+boost,speed:d[4],aggro:zone===5?110:d[5],material:regional?[[0,1,3],[0,2,4],[1,2,3],[3,5,6],[2,5,6],[4,5,6]][zone-5][variant]:d[6],regional,variant:regional?zone*3+variant:0,exploreOnly:regional||(zone===0&&x>=2600),x,home:x,y:GROUND,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+   enemies.push({id:enemies.length+1,zone,species,name:regional?REGIONAL_SPECIES[zone-5][variant]:d[0],level:lvl,maxhp:hp,hp,damage:zone===5?3+variant:regional?4+lvl:d[3]+boost,speed:d[4],aggro:zone===5?110:d[5],material:regional?[[0,1,3],[0,2,4],[1,2,3],[3,5,6],[2,5,6],[4,5,6]][zone-5][variant]:d[6],regional,pattern:regional&&zone!==5?['lunger','caster','bulwark'][variant]:'melee',variant:regional?zone*3+variant:0,exploreOnly:regional||(zone===0&&x>=2600),x,home:x,y:GROUND,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
   }
  }
  if(exploration){
@@ -56,6 +57,11 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    }
   }
   for(const b of BOSSES)enemies.push({id:enemies.length+1,...b,home:b.x, y:GROUND,maxhp:b.hp,speed:95,aggro:235,material:6,boss:true,exploreOnly:true,elite:true,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+  const rareNames=['Dewthorn Monarch','','Windscar Stag','Silvermoon Prowler','Echo Prism Keeper','','Ancient Fern Sentinel','Crowncap Elder','Opal Colossus','Sunstone Watcher','Nightsong Ravager'];
+  for(const zone of [0,2,3,4,6,7,8,9,10]){
+   const m=ZONES[zone],level=m.min+4,x=m.width-510,pattern=['lunger','caster','bulwark'][zone%3],hp=110+level*13;
+   enemies.push({id:enemies.length+1,zone,species:(zone+2)%7,name:rareNames[zone],level,hp,maxhp:hp,damage:8+level,home:x,x,y:GROUND,speed:pattern==='lunger'?112:70,aggro:240,material:6,rare:true,elite:true,pattern,exploreOnly:true,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+  }
  }
  let eventSeq=0,dropSeq=0;const events=[],drops=[];
  const maxHP=p=>100+Math.min(199,Math.max(0,p.c.level-1))*3+(p.stats?.hp||0);
@@ -76,7 +82,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
  }
  function init(p){
   p.zone=zoneOf(p);if(p.expanded)ensureProgress(p.c);p.stats=derive(p.c);initExplore(p);
-  Object.assign(p,{hp:maxHP(p),mp:maxMP(p),skillAt:[0,0,0,0,0,0],actionAt:0,attackSkill:-1,lastCombatAt:0,wardUntil:0,buffUntil:0,combo:0,dead:false,respawnAt:0,autoRespawnAt:0,noticeAt:0,pickupAt:0});
+  Object.assign(p,{hp:maxHP(p),mp:maxMP(p),skillAt:[0,0,0,0,0,0,0],actionAt:0,attackSkill:-1,lastCombatAt:0,wardUntil:0,buffUntil:0,combo:0,dead:false,respawnAt:0,autoRespawnAt:0,noticeAt:0,pickupAt:0});
   bag(p);return p;
  }
  const alive=p=>p&&!p.dead&&p.hp>0;
@@ -111,8 +117,8 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   const eligible=[...e.ledger.values()].map(d=>({d,p:players.get(d.user)})).filter(({d,p})=>p&&zoneOf(p)===e.zone&&p.slot===d.slot&&d.at>=now-30000&&Math.abs(p.x-e.x)<=600&&(!e.exploreOnly||p.explore));
   const total=eligible.reduce((s,q)=>s+q.d.damage,0);
   for(const {d,p} of eligible){
-   const xp=Math.max(1,Math.floor((25+(e.level-1)*4)*(e.boss?5:e.elite?2:1)*d.damage/Math.max(1,total)));
-   const gold=Math.max(1,Math.floor((5+Math.floor((e.level-1)/2))*(e.boss?6:e.elite?2:1)*d.damage/Math.max(1,total)));
+   const xp=Math.max(1,Math.floor((25+(e.level-1)*4)*(e.boss?5:e.rare?3:e.elite?2:1)*(p.explore&&p.c.job===0&&p.c.level<20?1.25:1)*d.damage/Math.max(1,total)));
+   const gold=Math.max(1,Math.floor((5+Math.floor((e.level-1)/2))*(e.boss?6:e.rare?4:e.elite?2:1)*d.damage/Math.max(1,total)));
    p.c.xp+=xp;p.c.gold+=gold;
    event('xp',p.x,p.y,xp,{owner:key(p)});event('gold',p.x,p.y,gold,{owner:key(p)});
    const old=p.c.level;
@@ -123,19 +129,19 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    }
    killProgress(p,e);addDrop(p,e,now);
    let item=addReward(p,e,random);
-   if(e.boss&&p.c.rpg){
-    const rare=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&d.rarity===2&&usable({...p.c,level:Math.max(25,p.c.level)},i));
+   if((e.boss||e.rare)&&p.c.rpg){
+    const rare=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&(e.boss?d.rarity===2:d.rarity>=1&&d.rarity<=Math.max(1,Math.floor(p.c.level/20)))&&usable({...p.c,level:e.boss?Math.max(25,p.c.level):p.c.level},i));
     const prize=rare[Math.min(rare.length-1,Math.floor(random()*rare.length))];
     if(prize&&addItem(p.c,prize.i)){event('pickup',p.x,p.y,1,{owner:key(p),text:prize.d.label});}
    }
    if(item)event('pickup',p.x,p.y,1,{owner:key(p),text:item});checkpoint(p);
   }
   if(eligible.length)save();
-  e.ledger.clear();e.poison=[];e.state='dead';e.target=null;e.windupUntil=0;e.respawn=now+(e.boss?90000:e.elite?15000:6000);
+  e.ledger.clear();e.poison=[];e.state='dead';e.target=null;e.windupUntil=0;e.respawn=now+(e.boss?90000:e.rare?60000:e.elite?15000:6000);
  }
  function hit(p,e,base,now,critical=true){
   if(!alive(p)||e.hp<=0)return 0;
-  const crit=critical&&random()<.12,scale=1+Math.min(199,Math.max(0,p.c.level-1))*.045;
+  const crit=critical&&random()<Math.min(.6,.12+(p.stats?.crit||0)),scale=1+Math.min(199,Math.max(0,p.c.level-1))*.045;
   const amount=Math.min(e.hp,Math.max(1,Math.round((base+(p.stats?.atk||0)*.55)*scale*(p.buffUntil>now?1.25:1)*(crit?1.5:1))));
   e.hp-=amount;e.hitUntil=now+180;if(e.target!==key(p)&&(!e.boss||!e.target)){e.windupUntil=0;e.target=key(p);}p.lastCombatAt=now;
   const k=key(p),old=e.ledger.get(k);
@@ -155,14 +161,14 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   }
  }
  function cast(p,id,now){
-  const def=SKILLS[p.c.job]?.[id],rank=skillRank(p.c,id);if(!def||!rank||(id>=4&&!unlocked(p.c,id))){notice(p,'Ability is locked',now);return;}
-  const s={...def,power:Math.round(def.power*(1+(rank-1)*.12))};
+  const def=id===6?signature(p.c):SKILLS[p.c.job]?.[id],rank=skillRank(p.c,id);if(!def||!rank||(id>=4&&!unlocked(p.c,id))){notice(p,'Ability is locked',now);return;}
+  const s={...def,power:Math.round(def.power*(1+(rank-1)*.12+(id===6?(p.c.rpg?.specRanks[2]||0)*.15:0)))};
   if(now<p.actionAt||now<p.skillAt[id]){notice(p,'Ability is cooling down',now);return;}
   if(p.mp<s.cost){notice(p,'Not enough resource',now);return;}
   if(s.finisher&&p.combo<1){notice(p,'Build a combo point first',now);return;}
   if(questAction(p,"cast")){checkpoint(p);save();}
   p.mp-=s.cost;p.skillAt[id]=now+s.cd;p.actionAt=now+300;p.attackUntil=now+320;p.attackSkill=id;p.lastCombatAt=now;
-  event('skill',p.x,p.y,0,{actor:p.user,skill:id,text:s.name,dir:p.dir,range:s.range});
+  event('skill',p.x,p.y,0,{actor:p.user,skill:id,text:s.name,dir:p.dir,range:s.range,job:p.c.job,style:s.kind});
   if(s.ward)p.wardUntil=Math.max(p.wardUntil,now+s.ward);
   if(s.kind==='ward')p.wardUntil=Math.max(p.wardUntil,now+s.duration);
   if(s.kind==='buff')p.buffUntil=Math.max(p.buffUntil,now+s.duration);
@@ -201,7 +207,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   event('pickup',p.x,p.y,d.amount,{owner:key(p),text:MATERIALS[d.material],material:d.material});
  }
  function validate(b){
-  return (b.skill===undefined||(Number.isInteger(b.skill)&&b.skill>=-1&&b.skill<(expanded?6:4)))&&
+  return (b.skill===undefined||(Number.isInteger(b.skill)&&b.skill>=-1&&b.skill<(expanded?7:4)))&&
    (b.pickup===undefined||[true,false,0,1].includes(b.pickup))&&
    (b.respawn===undefined||[true,false,0,1].includes(b.respawn))&&validCommand(b.rpg);
  }
@@ -257,16 +263,16 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    const dx=p.x-e.x;if(Math.abs(dx)>3)e.dir=Math.sign(dx);
    if(e.windupUntil>0){
     if(now<e.windupUntil){e.state='windup';continue;}
-    e.windupUntil=0;e.state='attack';e.attackAt=now+(e.boss?(e.hp<e.maxhp*.5?1100:1800):1050);e.strikeUntil=now+180;
+    e.windupUntil=0;e.state='attack';e.attackAt=now+(e.boss?(e.hp<e.maxhp*.5?1100:1800):e.pattern==="caster"?1500:e.pattern==="bulwark"?1350:1050);e.strikeUntil=now+180;
     if(e.boss){
      for(const q of near)if(Math.abs(q.x-e.x)<=e.radius&&Math.abs(q.y-e.y)<65)damagePlayer(q,e.damage,now,e);
-    }else if(Math.abs(p.x-e.x)<=68&&Math.abs(p.y-e.y)<70)damagePlayer(p,e.damage,now,e);
+    }else if(Math.abs(p.x-e.x)<=(e.radius||68)&&Math.abs(p.y-e.y)<70)damagePlayer(p,e.damage,now,e);
     event('monsterAttack',e.x,e.y,0,{enemy:e.id,dir:e.dir});continue;
    }
    if(now<e.strikeUntil){e.state='attack';continue;}
-   if(Math.abs(dx)<=(e.boss?100:50)){
+   if(Math.abs(dx)<=(e.boss?100:e.pattern==="caster"?120:e.pattern==="lunger"?65:50)){
     e.state='idle';
-    if(now>=e.attackAt&&Math.abs(p.y-e.y)<70){e.radius=e.boss?(e.hp<e.maxhp*.5?150:115):68;e.windupUntil=now+(e.boss?850:320);e.state='windup';}
+    if(now>=e.attackAt&&Math.abs(p.y-e.y)<70){e.radius=e.boss?(e.hp<e.maxhp*.5?150:115):e.pattern==="caster"?155:e.pattern==="lunger"?95:e.pattern==="bulwark"?85:68;e.windupUntil=now+(e.boss?850:e.pattern==="caster"?750:e.pattern==="bulwark"?620:e.pattern==="lunger"?430:320);e.state='windup';}
    }else{
     e.state='chase';const speed=e.speed*(e.slowUntil>now?.55:1);e.x=clamp(e.x+clamp(dx,-speed*dt,speed*dt),e.left??30,e.right??(ZONES[e.zone].width-30));
    }
@@ -282,7 +288,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   return {combatVersion:2,combat,combatEventSeq:eventSeq,
    events:events.filter(e=>now-e.at<=3500&&(e.zone===zoneOf(p)&&(e.owner?e.owner===owner:!!p&&Math.abs(e.x-p.x)<=850))).slice(-30).map(({owner,...e})=>e),
    drops:drops.filter(d=>d.zone===zoneOf(p)&&d.expires>now&&!!p&&(p.explore||d.y===GROUND)&&Math.abs(d.x-p.x)<=1000).sort((a,b)=>Number(b.owner===owner)-Number(a.owner===owner)||Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,48).map(d=>({id:d.id,x:Math.round(d.x),y:d.y??GROUND,material:d.material,amount:d.amount,mine:d.owner===owner,expiresIn:d.expires-now})),
-   enemies:enemies.filter(e=>e.zone===zoneOf(p)&&e.hp>0&&(!e.exploreOnly||p?.explore)&&(!p?.interest||e.boss||Math.abs(e.x-p.x)<=1700)).map(e=>({id:e.id,x:Math.round(e.x*10)/10,y:e.y??GROUND,boss:!!e.boss,elite:!!e.elite,radius:e.radius||68,hp:e.hp,maxhp:e.maxhp,dir:e.dir,species:e.species,variant:e.variant||0,name:e.name,level:e.level,state:e.state,hit:e.hitUntil>now,slow:e.slowUntil>now}))};
+   enemies:enemies.filter(e=>e.zone===zoneOf(p)&&e.hp>0&&(!e.exploreOnly||p?.explore)&&(!p?.interest||e.boss||Math.abs(e.x-p.x)<=1700)).map(e=>({id:e.id,x:Math.round(e.x*10)/10,y:e.y??GROUND,boss:!!e.boss,elite:!!e.elite,rare:!!e.rare,pattern:e.pattern||"melee",poisoned:e.poison.length>0,radius:e.radius||68,hp:e.hp,maxhp:e.maxhp,dir:e.dir,species:e.species,variant:e.variant||0,name:e.name,level:e.level,state:e.state,hit:e.hitUntil>now,slow:e.slowUntil>now}))};
  }
  return {enemies,init,validate,apply,tickPlayer,tickEnemies,playerFrame,snapshot,respawn};
 }

@@ -2,7 +2,7 @@
 // All coordinates are world-space feet positions. Platforms are one-way.
 import {ZONES,MAP_NAMES,TUTORIAL_ZONE} from "./world.mjs";
 export {MAP_NAMES};
-export const EXPLORE_VERSION=3;
+export const EXPLORE_VERSION=4;
 const WIDTHS=ZONES.map(z=>z.width);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const MAPS=WIDTHS.map((width,zone)=>{
@@ -99,6 +99,33 @@ export const CAMPS=[
  QUESTS.push({id:id+1,npc:npc.id,min,name:c.patrol,desc:c.zone===1?'Discover the Springleaf Reach waystone and report back.':'Defeat '+need+' creatures in '+ZONES[c.zone].name+' to keep this route open. Repeatable daily.',kind:c.zone===1?'visit':'kill',zone:c.zone===1?2:c.zone,need,xp:180+min*36,gold:55+min*6,category:c.zone===1?'Side':'Daily',requires:id,...(c.zone===1?{}:{daily:true})});
  return {...c,x:npc.x,landmark:l.id};
 });
+// The Lantern Chronicle: a connected ten-chapter adventure spanning the original world.
+NPCS.push({id:NPCS.length,zone:1,x:1150,name:'Runa',title:'Equipment smith',sprite:3,text:'Bring Bark Chips and gold to reinforce your equipped slots. Reinforcement stays on the slot when you change items.'});
+export const SMITH_ID=NPCS.length-1;
+const stories=[
+ [0,'A Light in the Glade','Tess','A missing courier left a lantern seal on a high branch. Find the first cache and recover the trail.'],
+ [1,'Letters at Lantern Hall','Oriel','The courier passed through Lumenbrook. Search the rooftop lookout for the second seal.'],
+ [2,'Across the Wind','Niko','A scattered expedition journal points to the upper terraces of Springleaf Reach.'],
+ [3,'Moonlit Echoes','Yara','The forest holds a silver seal hidden by the wandering wardens.'],
+ [6,'Songs of the Canopy','Wren','Follow the green lanterns to a hidden cache high among the ferns.'],
+ [4,'The Silent Prism','Petra','A forgotten research party left a prism key above the cavern trail.'],
+ [7,'The Spore Lantern','Nim','Trace the glowcap trail and retrieve the seal from its highest shelf.'],
+ [8,'Crystal Resonance','Ivo','An old crystal marker pulses above the deepest passage.'],
+ [9,'The Lost Archive','Ayla','Find the last tablet among the ruined upper terraces.'],
+ [10,'The Dawnward Oath','Vale','Recover the final lantern seal and complete the Chronicle.']
+];
+export const CACHES=[];export const SHORTCUTS=[];
+let previous=-1;
+for(const [zone,name,keeper,desc] of stories){
+ const m=MAPS[zone],foot=m.platforms.length-1,f=m.platforms[foot],x=f[1]-35,y=f[2],nearX=Math.max(130,f[0]-120);
+ const cache={id:CACHES.length,zone,name:name+' Cache',x,y,foot,gold:50+ZONES[zone].min*5,xp:100+ZONES[zone].min*12,material:zone%7};
+ CACHES.push(cache);
+ SHORTCUTS.push({id:cache.id,zone,cache:cache.id,x:nearX,highX:x-55,y,foot,name:'Hidden lantern passage'});
+ const npc={id:NPCS.length,zone,x:zone===1?1540:690,name:keeper,title:'Chronicle keeper',sprite:(zone+4)%8,text:desc+' The lantern cache is on an elevated side path. Find it and report back.'};NPCS.push(npc);
+ const id=QUESTS.length,min=ZONES[zone].min;
+ QUESTS.push({id,npc:npc.id,min,name,desc:'Open the hidden lantern cache in '+MAP_NAMES[zone]+', then report to '+keeper+'.',kind:'cache',zone,cache:cache.id,need:1,xp:260+min*34,gold:85+min*8,category:'Main',requires:previous});previous=id;
+ if(zone!==1)QUESTS.push({id:QUESTS.length,npc:npc.id,min,name:'Rare Hunt: '+MAP_NAMES[zone],desc:'Defeat the regional rare guardian, then report to '+keeper+'.',kind:'rare',zone,need:1,xp:270+min*35,gold:100+min*8,category:'Side',requires:id});
+}
 export const BOSSES=[
  {zone:2,x:7150,species:4,name:'Thorn Regent',level:7,hp:390,damage:18},
  {zone:3,x:6250,species:5,name:'Willowheart',level:12,hp:650,damage:26},
@@ -109,7 +136,8 @@ export const mapFor=p=>MAPS[zoneIndex(p)];
 export function tutorialActive(c){return c.tutorial?.status==='active';}
 export function ensureExplore(c){
  const e=c.exploration??={discovered:[],quests:[],bind:tutorialActive(c)?TUTORIAL_ZONE:0,landmarks:[]};
- e.discovered??=[];e.quests??=[];e.landmarks??=[];
+ e.discovered??=[];e.quests??=[];e.landmarks??=[];e.caches??=[];
+ while(e.caches.length<CACHES.length)e.caches.push(false);
  while(e.discovered.length<MAPS.length)e.discovered.push(false);
  while(e.quests.length<QUESTS.length)e.quests.push({state:0,count:0});
  while(e.landmarks.length<LANDMARKS.length)e.landmarks.push(false);
@@ -159,21 +187,20 @@ export function physicsStep(p,dt){
  const map=mapFor(p);
  if(!p.explore){if(p.y<544||p.vy<0){p.vy+=1300*dt;p.y+=p.vy*dt;if(p.y>=544){p.y=544;p.vy=0;}}return;}
  p.climbLock=Math.max(0,(p.climbLock||0)-1);
- if(p.climb>=0&&p.move!==0){p.climb=-1;p.foot=-1;p.climbLock=8;}
- if(p.climb<0&&p.vertical&&p.move===0&&!p.climbLock){
-  const idx=map.climbers.findIndex(c=>Math.abs(c.x-p.x)<=28&&p.y>=c.top-3&&p.y<=c.bottom+3&&((p.vertical<0&&p.y>c.top+1)||(p.vertical>0&&p.y<c.bottom-1)));
-  if(idx>=0){p.climb=idx;p.foot=-1;}
+ if(p.climb>=0&&p.move!==0&&!p.vertical){p.climb=-1;p.foot=-1;p.climbLock=8;}
+ if(p.climb<0&&p.vertical&&!p.climbLock){
+  let idx=-1,dist=39;
+  for(let i=0;i<map.climbers.length;i++){const c=map.climbers[i],dx=Math.abs(c.x-p.x);
+   if(dx<dist&&p.y>=c.top-5&&p.y<=c.bottom+5&&((p.vertical<0&&p.y>c.top+1)||(p.vertical>0&&p.y<c.bottom-1))){idx=i;dist=dx;}
+  }
+  if(idx>=0){p.climb=idx;p.foot=-1;p.x=map.climbers[idx].x;p.vy=0;}
  }
  if(p.climb>=0){
   const c=map.climbers[p.climb];
-  if(Math.abs(p.x-c.x)>36){p.climb=-1;p.foot=-1;}
-  else {
-   // Do not snap X; holding W/S only moves vertically.
-   p.vy=0;p.y=clamp(p.y+p.vertical*155*dt,c.top,c.bottom);
-   if(p.y<=c.top+0.01&&p.vertical<0){p.y=c.top;p.foot=c.topId;p.climb=-1;}
-   else if(p.y>=c.bottom-0.01&&p.vertical>0){p.y=c.bottom;p.foot=c.bottomId;p.climb=-1;}
-   return;
-  }
+  p.x=c.x;p.vy=0;p.y=clamp(p.y+p.vertical*180*dt,c.top,c.bottom);
+  if(p.y<=c.top+0.01&&p.vertical<0){p.y=c.top;p.foot=c.topId;p.climb=-1;}
+  else if(p.y>=c.bottom-0.01&&p.vertical>0){p.y=c.bottom;p.foot=c.bottomId;p.climb=-1;}
+  return;
  }
  if(p.foot>=0){
   const f=map.platforms[p.foot];
@@ -203,6 +230,7 @@ export function tickDiscovery(p,save,checkpoint){
 export function questCount(c,q,e=ensureExplore(c)){
  const state=e.quests[q.id];
  if(q.kind==='collect')return Math.min(q.need,c.loot?.[q.material]||0);
+ if(q.kind==='cache')return e.caches[q.cache]?1:0;
  if(q.kind==='visit')return e.discovered[q.zone]?1:0;
  if(q.kind==='landmark')return e.landmarks[q.landmark]?1:0;
  if(q.kind==='talk')return state.state>0?1:0;
@@ -211,15 +239,15 @@ export function questCount(c,q,e=ensureExplore(c)){
 export function killProgress(p,e){
  if(!p.explore)return;
  const progress=ensureExplore(p.c);
- for(const q of QUESTS){const entry=progress.quests[q.id];if(entry.state===1&&q.zone===e.zone&&(q.kind==='kill'||q.kind==='boss'&&e.boss))entry.count=Math.min(q.need,entry.count+1);}
+ for(const q of QUESTS){const entry=progress.quests[q.id];if(entry.state===1&&q.zone===e.zone&&(q.kind==='kill'||q.kind==='boss'&&e.boss||q.kind==='rare'&&e.rare))entry.count=Math.min(q.need,entry.count+1);}
 }
 export function addXP(c,amount){const old=c.level;c.xp+=amount;while(c.level<200&&c.xp>=100*c.level){c.xp-=100*c.level;c.level++;}return c.level>old;}
 export function explorationFrame(p){
  if(!p.explore)return null;
  const e=ensureExplore(p.c);
- return {discovered:e.discovered,landmarks:e.landmarks,bind:e.bind,tutorial:p.c.tutorial.status,tutorialFlags:e.quests[9].flags||0,quests:QUESTS.map(q=>({state:e.quests[q.id].state,count:questCount(p.c,q,e),available:available(p.c,q,e)})),nearStone:nearStone(p),nearTrainer:nearTrainer(p)};
+ return {discovered:e.discovered,landmarks:e.landmarks,caches:e.caches,bind:e.bind,tutorial:p.c.tutorial.status,tutorialFlags:e.quests[9].flags||0,quests:QUESTS.map(q=>({state:e.quests[q.id].state,count:questCount(p.c,q,e),available:available(p.c,q,e)})),nearStone:nearStone(p),nearTrainer:nearTrainer(p)};
 }
-export const explorationActions=new Set(['questAccept','questTurnIn','fast','rest','tutorialSkip']);
+export const explorationActions=new Set(['questAccept','questTurnIn','fast','rest','tutorialSkip','cache','shortcut']);
 export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  if(!explorationActions.has(cmd.action))return false;
  if(!p.explore||p.dead)return true;
@@ -228,6 +256,24 @@ export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  const reject=t=>{notice(p,t);return true;};
  const commit=t=>{notice(p,t);checkpoint(p);save();return true;};
  const depart=status=>{c.tutorial.status=status;e.bind=0;p.zone=0;p.x=320;resetVertical(p);p.dir=1;p.move=0;p.motionRev++;p.attackUntil=0;p.attackSkill=-1;p.wardUntil=now+2000;};
+ if(cmd.action==='cache'||cmd.action==='shortcut'){
+  const cache=CACHES[cmd.id],pass=SHORTCUTS[cmd.id];
+  if(!cache||cache.zone!==current||tutorialActive(c))return reject('Find the hidden cache in this region.');
+  if(cmd.action==='cache'){
+   if(e.caches[cmd.id])return reject('Cache already opened.');
+   if(Math.abs(p.x-cache.x)>78||Math.abs(p.y-cache.y)>38)return reject('Reach the treasure cache first.');
+   e.caches[cmd.id]=true;c.gold+=cache.gold;const levelUp=addXP(c,cache.xp);
+   c.loot??=Array(7).fill(0);c.loot[cache.material]=Math.min(9999,(c.loot[cache.material]||0)+3);
+   if(levelUp){p.hp=maxHP(p);p.mp=maxMP(p);}
+   return commit('Cache opened! +'+cache.xp+' XP, +'+cache.gold+' gold. Lantern passage unlocked.');
+  }
+  if(!e.caches[cmd.id])return reject('Discover the corresponding cache first.');
+  if(now-p.lastCombatAt<3000)return reject('Wait until out of combat.');
+  const low=near(p,pass.x,80),high=Math.abs(p.x-pass.highX)<=80&&Math.abs(p.y-pass.y)<=35;
+  if(!low&&!high)return reject('Stand by the unlocked lantern passage.');
+  p.x=low?pass.highX:pass.x;resetVertical(p);if(low){p.y=pass.y;p.foot=pass.foot;}
+  p.move=0;p.motionRev++;p.attackUntil=0;return commit('Used the hidden lantern passage.');
+ }
  if(cmd.action==='tutorialSkip'){
   if(!tutorialActive(c)||current!==TUTORIAL_ZONE||!near(p,NPCS[6].x,135))return reject('Speak to Guide Mira to skip the tutorial.');
   for(const q of QUESTS)if(q.category==='Tutorial'&&e.quests[q.id].state===1)e.quests[q.id]={state:0,count:0};
