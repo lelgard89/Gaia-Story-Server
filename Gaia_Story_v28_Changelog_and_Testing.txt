@@ -1,0 +1,106 @@
+GAIA STORY ALPHA v0.0.28 — A WANDERER'S BEGINNING
+==================================================
+New multiplayer characters receive a five-zone starter journey. Existing
+v27 accounts, items, classes, worlds, quests and tutorial records remain.
+
+FRESH CHARACTER
+Level 1 Wanderer, 100 HP, 30 MP, 0 gold, 0 XP, no skill/talent points,
+no earned title, basic Z attack, Trail Blade and Trail Coat equipped,
+two Rose Tonics in the bag. No spare armor, accessories or mana tonics.
+Existing basic item names and original Gaia Story sprite assets are used.
+Character creation randomizes identity (hair, face, complexion, body)
+and subdued clothing colors, not elaborate clothing, boots or accessories.
+Owner-assigned GM/status/title records and existing characters are unchanged.
+
+FIVE DISTINCT STARTER MAPS
+Level 1 — Dawnpetal Arrival (ID 11, 2600 px): peaceful village and
+movement lessons. Walk 150 px, jump, climb ladder x1030 and rope x1160.
+Return to Mira at x480. Advance to level 2 and receive Crescent Strike.
+Level 2 — Lantern Training Grounds (ID 12, 3400 px): Tarin x480.
+Defeat three creatures with Z. Return to Tarin; then use key 1 to HIT
+a living creature with Crescent Strike (casting at empty air doesn't
+complete it). Return; receive Trail Hood and Arc Bolt, advance to level 3.
+Level 3 — Willowbrook Workshop (ID 13, 2800 px): peaceful equipment
+lesson. Talk to Liora x480. Press I, select Trail Hood, Equip. Mallow
+x800 buys/sells basic health and mana tonics. Turn in to Liora; unlock
+Mend and level 4.
+Level 4 — Petalwood Meadows (ID 14, 4200 px): Pip x480. Defeat three
+creatures, turn in, then pick up two personal material drops with E.
+You may need to defeat more creatures if old loot expired. Turn in;
+give Pip two Moss Pearls to craft two Rose Tonics. Unlock Spirit Ward
+and level 5.
+Level 5 — Whispering Cavern (ID 15, 3500 px): Eryn x480. Defeat
+Hollow Lantern near x3050; watch the glowing telegraph. Return to Eryn.
+Graduate at level 5 with Sanctuary Graduate title, Trail Boots and
+two health/two mana tonics. Enter Crystal Glade as a Wanderer;
+visit Kael at level 20 for class selection, level 30 for specialization.
+
+Each lesson begins automatically; press F at the mentor and choose
+Turn in when ready. Completing final lesson in each stage transfers
+to the next map. Academy combat grants 1 gold plus personal materials,
+not ordinary XP or random equipment: the milestone grants exactly the
+next level. Normal XP and item drops return upon graduation or skip.
+Each map has distinct authored platform/connector geometry, themed
+scenery using existing assets, clear signposts and objective arrows.
+19 new enemies (including one shared-world graduation boss), 6 new
+NPCs, 8 new quests. Total: 16 regions, 384 enemies, 42 NPCs, 74 quests.
+
+PROGRESSIVE INTERFACE
+- Level 1: movement HUD, quest journal, basic attack, local map and Q tonic.
+- Level 2: skill book and first learned ability.
+- Level 3: inventory and equipment. Tonics available from Mallow.
+- Level 4: fieldcraft lesson and healing.
+- Level 5: all four Wanderer abilities, title selection, world travel.
+- Fresh characters earn their first talent point at level 10, then one
+  every four levels. Existing characters retain their old point schedule.
+- Class path previews remain available in skill book once opened;
+  permanent class selection still requires level 20 and Kael.
+- Tutorial hotkeys fixed 1–4 to match guidance; previous hotbar layout
+  is retained outside the new academy. M/minimap shows the current
+  map and an atlas of the five starter regions, not an overcrowded grid.
+- Prepare lessons before moving on; death/reconnect returns players to
+  their current stage. Rest at waystones. The tutorial can be skipped
+  through the current instructor with confirmation; no skip reward, free
+  level or new gear. Skipped Wanderers unlock abilities through normal
+  leveling at levels 2–5. Previous earned lesson rewards remain.
+- Old academy zone 5 is kept for existing characters partway through
+  the v26/v27 tutorial. Map IDs 0–10, old enemies and quests are retained.
+- New progression is online-only; previous offline game remains playable
+  and unchanged apart from the display version.
+
+SERVER
+Release 0.0.28; 16 regions; worldVersion 5; explorationVersion 5;
+combatVersion 2; protocol 1; network 3. Existing Railway domain, service,
+persistent volume, remembered-login tokens, GM commands and /admin
+console are retained. Do not replace world.json or upload credentials.
+Install matching YYZ and server update together. See INSTALL.txt.
+
+VERIFICATION
+16 server test suites cover prior features plus complete five-stage
+progression and a live local HTTP/WebSocket stage change with restart
+persistence. Tests create only disposable data. Client simulation covers
+identical geometry/NPCs/quests; all 16 regions at 10–120 FPS; previous
+panels, titles, equipment, saved login and new tutorial/map HUD controls.
+Archive integrity and GML delimiter structure checked. Native GameMaker
+compilation, in-engine visuals and live Railway deployment not tested.
+
+MANUAL ACCEPTANCE
+[ ] Back up Railway data, deploy matching server, check /health.
+[ ] Import YYZ; compile and launch Windows debug build.
+[ ] Sign into existing account; verify old character progress.
+[ ] Make a NEW character. Check 100 HP, 30 MP, 0 gold, two tonics,
+    no learned skills, basic clothing and no title.
+[ ] Complete each of the five maps and confirm exact levels 1,2,3,4,5.
+[ ] Confirm automatic lesson enrollment and F turn-in, no skipping stage
+    via portal, fast travel or farming mobs; check marker and local map.
+[ ] Climb ladder and rope while holding diagonal input.
+[ ] Try skill 1 before/after arrival transfer; verify empty cast doesn't
+    satisfy Tarin. Confirm equip of Trail Hood and Mallow's merchant.
+[ ] Gather Moss Pearls, turn in twice, confirm crafted tonics only once.
+[ ] Fight Hollow Lantern, avoid telegraph, die/rejoin in same stage;
+    graduate, equip Boots and check Sanctuary Graduate title.
+[ ] Exit/reconnect mid-stage; ensure quest status and current zone survive.
+[ ] Create another character and use confirmed skip; verify level 1,
+    no extra rewards; acquire skills through ordinary level gains.
+[ ] Test existing GM badges, admin, account login, titles, classes,
+    inventory, existing maps and multiplayer interaction.

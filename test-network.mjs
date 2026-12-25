@@ -10,7 +10,7 @@ try{
  const health=await(await fetch(base+'/health')).json();assert.equal(health.tickRate,60);assert.equal(health.protocol,1);
  const a=await post('/register',{user:'NetTester',password:'test-password-123',invite:'network-test-key-031'});assert.ok(a.ok);
  assert.ok((await post('/create',{name:'Runner',job:1,look:[0,0,0,0,0,0],extra:[0,0,0,0,0,0,0]},a.token)).ok);
- let r=await post('/join',{slot:0,worldVersion:4,explorationVersion:4},a.token);assert.equal(r.players[0].x,320);assert.equal(r.network,3);
+ let r=await post('/join',{slot:0,worldVersion:5,explorationVersion:5},a.token);assert.equal(r.players[0].x,320);assert.equal(r.network,3);
  const pulse=(n,move=0,jump=false)=>post('/pulse',{seq:n,move,jump,attack:false,chat:'',x:2000,y:0,gold:1000},a.token);
  r=await pulse(1,1);assert.equal(r.players[0].ack,1);assert.equal(r.players[0].move,1);
  await sleep(670);r=await pulse(2,1);

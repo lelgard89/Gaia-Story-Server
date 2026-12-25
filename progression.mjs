@@ -1,9 +1,9 @@
 import {SPECIALIZATIONS,PLAYER_TITLES,titleUnlocked,specPoints,signature,earnedTitle,SET_NAMES} from './mastery.mjs';
 import {ITEMS} from './catalog.mjs';
-import {nearTrainer,resetVertical,questAction,tutorialActive} from './exploration.mjs';
-import {ZONES,LINKS,TUTORIAL_ZONE} from './world.mjs';
+import {nearTrainer,resetVertical,questAction,tutorialActive,freshAcademy} from './exploration.mjs';
+import {ZONES,LINKS,TUTORIAL_ZONE,isStarterZone} from './world.mjs';
 export {ZONES};
-export const WORLD_VERSION=4;
+export const WORLD_VERSION=5;
 export const CLASS_NAMES=['Wanderer','Warrior','Mage','Ranger','Rogue','Cleric'];
 export const TITLES=[['Wayfarer','Starbound Vagabond'],['Iron Vanguard','Dawn Sentinel'],['Starweaver','Astral Sage'],['Wildwood Scout','Moonshot Warden'],['Nightblade','Eclipse Stalker'],['Dawnward','Celestial Keeper']];
 export const TALENTS=[
@@ -16,24 +16,32 @@ export const TALENTS=[
  {name:'Vital Bloom',desc:'Maximum HP +16 per rank',stat:'hp',bonus:16,pre:5,lv:12},
  {name:'Guardian Spirit',desc:'Armor +4 per rank',stat:'armor',bonus:4,pre:6,lv:20}
 ];
-export const talentPoints=c=>Math.max(0,Math.floor(c.level/4)-(c.rpg?.talents||[]).reduce((n,v)=>n+v,0));
+export const talentPoints=c=>Math.max(0,(c.origin==="v28"?Math.max(0,1+Math.floor((c.level-10)/4)):Math.floor(c.level/4))-(c.rpg?.talents||[]).reduce((n,v)=>n+v,0));
 const talentReady=(c,id)=>!!TALENTS[id]&&c.level>=TALENTS[id].lv&&(TALENTS[id].pre<0||c.rpg.talents[TALENTS[id].pre]>=1);
 export const advancementLevel=c=>(c.classPath==='v26'?[30,50]:[10,25])[c.rpg?.tier||0]??0;
 const weapons=[[0,1,2],[1,5],[2],[3],[4],[2,5]],starter=[0,24,6,12,18,6];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const zoneOf=p=>Number.isInteger(p?.zone)&&ZONES[p.zone]?p.zone:0;
 export const widthOf=p=>p?.expanded===false?2600:ZONES[zoneOf(p)].width;
-export const displayTitle=c=>earnedTitle(c,classTitle(c));
+export const displayTitle=c=>c.origin==="v28"&&c.rpg?.titleId===0&&(freshAcademy(c)||c.level<5)&&!c.customTitle?"":earnedTitle(c,classTitle(c));
 export const classTitle=c=>c.rpg?.tier?TITLES[c.job][c.rpg.tier-1]:CLASS_NAMES[c.job];
 export function usable(c,id,slot=ITEMS[id]?.slot){
  const d=ITEMS[id];return !!d&&d.cat===0&&(slot===d.slot||(slot===11&&d.slot===9))&&c.level>=d.lv&&(d.cls<0||c.job===d.cls)&&(d.w<0||weapons[c.job]?.includes(d.w));
 }
 export function ensureProgress(c){
- if(c.rpg){c.rpg.talents??=Array(TALENTS.length).fill(0);c.rpg.spec??=-1;c.rpg.specRanks??=[0,0,0];c.rpg.reinforce??=Array(12).fill(0);c.rpg.titleId??=0;return c.rpg;}
+ if(c.rpg){c.rpg.talents??=Array(TALENTS.length).fill(0);c.rpg.spec??=-1;c.rpg.specRanks??=[0,0,0];c.rpg.reinforce??=Array(12).fill(0);c.rpg.titleId??=0;syncStarterSkills(c);return c.rpg;}
  const inventory=Array(ITEMS.length).fill(0),gear=Array(12).fill(-1);
  gear[3]=starter[c.job];gear[4]=45;
+ if(c.origin==='v28'){inventory[80]=2;return c.rpg={inventory,gear,tier:0,ranks:[0,0,0,0,0,0],talents:Array(TALENTS.length).fill(0),spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};}
  inventory[30]=1;inventory[65]=1;inventory[75]=1;inventory[80]=5;inventory[82]=5;
  return c.rpg={inventory,gear,tier:0,ranks:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0),spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};
+}
+// Skipping is allowed, but does not grant levels or items. Natural leveling
+// unlocks the same baseline abilities after the character leaves the academy.
+export function syncStarterSkills(c){
+ if(c.origin==='v28'&&c.job===0&&c.rpg&&!freshAcademy(c)){
+  for(let i=0;i<4;i++)if(c.level>=i+2)c.rpg.ranks[i]=Math.max(1,c.rpg.ranks[i]||0);
+ }
 }
 export function activeSets(c){
  const counts=Array(6).fill(0);if(!c.rpg)return [];
@@ -51,7 +59,7 @@ export function derive(c){
  return stats;
 }
 export const points=c=>Math.max(0,c.level-1-((c.rpg?.ranks||[]).reduce((n,v)=>n+Math.max(0,v-1),0)));
-export function unlocked(c,id){return !!c.rpg&&Number.isInteger(id)&&id>=0&&id<7&&(id===6?!!signature(c):(id<4||c.rpg.tier>=id-3));}
+export function unlocked(c,id){return !!c.rpg&&Number.isInteger(id)&&id>=0&&id<7&&(id===6?!!signature(c):(id<4?(c.origin!=="v28"||c.job!==0||c.rpg.ranks[id]>0):c.rpg.tier>=id-3));}
 export function skillRank(c,id){return id===6?Number(!!signature(c)):c.rpg?c.rpg.ranks[id]||0:id<4?1:0;}
 export const visibleGear=c=>c.rpg?c.rpg.gear.map((id,slot)=>usable(c,id,slot)?id:-1):Array(12).fill(-1);
 export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?[12,50,12,50][id-80]:25+d.lv*5+d.rarity*20;}
@@ -68,11 +76,12 @@ export function addReward(p,e,random){
  return id>=0&&addItem(c,id)?ITEMS[id].label:'';
 }
 export function rpgFrame(p){
- const c=p.c,r=c.rpg;if(!r)return null;
- return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),talents:r.talents,talentPoints:talentPoints(c),spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
+ const c=p.c,r=c.rpg;if(!r)return null;syncStarterSkills(c);
+ return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),talents:r.talents,talentPoints:talentPoints(c),talentStart:c.origin==="v28"?10:4,spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
 }
 export function portalList(zone){
  const z=ZONES[zone],a=[];
+ if(isStarterZone(zone))return [];
  if(zone===TUTORIAL_ZONE)return [{to:0,x:z.width-105,label:'Crystal Glade (graduate first)',min:1}];
  for(const [left,right] of LINKS){
   if(zone===right)a.push({to:left,x:105,label:ZONES[left].name,min:ZONES[left].min});
@@ -93,7 +102,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   const slot=d.slot===9&&r.gear[9]>=0&&r.gear[11]<0?11:d.slot,old=r.gear[slot];
   if(old===id)return reject('Already equipped.');
   if(old>=0&&r.inventory[old]>=99)return reject('Inventory stack full.');
-  r.inventory[id]--;if(old>=0)r.inventory[old]++;r.gear[slot]=id;questAction(p,"equip");return commit('Equipped '+d.label);
+  r.inventory[id]--;if(old>=0)r.inventory[old]++;r.gear[slot]=id;if(!freshAcademy(c)||id===30)questAction(p,"equip");return commit('Equipped '+d.label);
  }
  if(action==='unequip'){
   if(id>=12||r.gear[id]<0)return reject('Empty equipment slot.');
@@ -127,6 +136,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   r.specRanks[id]++;return commit('Specialization talent learned: '+n.name);
  }
  if(action==='title'){
+  if(freshAcademy(c))return reject("Titles unlock at graduation.");
   if(!titleUnlocked(c,id))return reject('Complete the title requirement first.');
   if(c.customTitle)return reject('An owner-assigned title is active.');
   r.titleId=id;return commit('Title selected: '+PLAYER_TITLES[id].name);
@@ -162,7 +172,9 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   return commit('Entered '+ZONES[id].name);
  }
  if(action==='buy'||action==='sell'){
-  if(zoneOf(p)!==1||Math.abs(p.x-480)>165||Math.abs(p.y-544)>65)return reject('Visit the Lumenbrook merchant.');
+  const academyShop=freshAcademy(c)&&zoneOf(p)===13&&Math.abs(p.x-800)<=165;
+  if((!academyShop&&(zoneOf(p)!==1||Math.abs(p.x-480)>165))||Math.abs(p.y-544)>65)return reject('Stand beside a merchant.');
+  if(academyShop&&(!d||d.cat!==1||id!==80&&id!==82))return reject('Mallow trades basic tonics only.');
   if(!d)return reject('Unknown merchant item.');
   const cost=price(id);
   if(action==='buy'){

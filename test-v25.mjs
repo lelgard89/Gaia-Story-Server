@@ -3,9 +3,9 @@ import {createCombat,REGIONAL_SPECIES} from './combat.mjs';
 import {ZONES,portalList} from './progression.mjs';
 import {MAPS,NPCS,QUESTS,LANDMARKS,ensureExplore,explorationFrame,physicsStep,jump,tutorialMotion,tickDiscovery,killProgress,questCount,resetVertical} from './exploration.mjs';
 
-assert.equal(ZONES.length,11);assert.equal(QUESTS.length,66);assert.equal(NPCS.length,36);
-assert.deepEqual(ZONES.slice(5).map(z=>z.spawns.length),[15,25,30,35,40,45]);
-assert.ok(ZONES.slice(5).every((z,i)=>new Set(REGIONAL_SPECIES[i]).size===3));
+assert.equal(ZONES.length,16);assert.equal(QUESTS.length,74);assert.equal(NPCS.length,42);
+assert.deepEqual(ZONES.slice(5,11).map(z=>z.spawns.length),[15,25,30,35,40,45]);
+assert.ok(ZONES.slice(5,11).every((z,i)=>new Set(REGIONAL_SPECIES[i]).size===3));
 for(const [i,map] of MAPS.entries()){
  assert.equal(map.width,ZONES[i].width);
  for(const c of map.climbers){
@@ -14,7 +14,7 @@ for(const [i,map] of MAPS.entries()){
  }
 }
 const old={level:8,exploration:{bind:1,discovered:[true,true,false,false,false],quests:Array.from({length:9},(_,i)=>({state:i===0?2:0,count:i===0?3:0}))}};
-const migrated=ensureExplore(old);assert.equal(old.tutorial.status,'legacy');assert.equal(migrated.quests[0].state,2);assert.equal(migrated.quests.length,66);assert.equal(migrated.discovered.length,11);assert.equal(migrated.bind,1);assert.equal(migrated.discovered[1],true);
+const migrated=ensureExplore(old);assert.equal(old.tutorial.status,'legacy');assert.equal(migrated.quests[0].state,2);assert.equal(migrated.quests.length,74);assert.equal(migrated.discovered.length,16);assert.equal(migrated.bind,1);assert.equal(migrated.discovered[1],true);
 const players=new Map();let now=100000,saves=0;
 const combat=createCombat({players,save:()=>saves++,checkpoint:()=>{},expanded:true,exploration:true,random:()=>.99});
 const add=(user,zone=5,active=true)=>{const p=combat.init({user,slot:0,zone,expanded:true,explore:true,x:320,dir:1,move:0,interest:true,motionRev:0,c:{name:user,job:1,level:1,xp:0,gold:0,tutorial:{status:active?'active':'legacy'}}});players.set(user,p);return p;};

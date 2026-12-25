@@ -9,7 +9,7 @@ writeFileSync(path.join(data,'world.json'),JSON.stringify({accounts,usedInvites:
 let srv,ws;async function start(envKey=key){srv=spawn(process.execPath,[new URL('./server.mjs',import.meta.url).pathname],{env:{...process.env,GAIA_DATA:data,HOST:'127.0.0.1',PORT:String(port),GAIA_ADMIN_KEY:envKey},stdio:['ignore','ignore','inherit']});for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok)return;}catch{}await sleep(40);}throw Error('Server did not start');}
 async function stop(){if(ws){ws.terminate();ws=null;}if(srv&&srv.exitCode===null){const done=new Promise(r=>srv.once('exit',r));srv.kill();await done;}}
 async function post(route,b,token=''){const r=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({protocol:1,...b})});return {status:r.status,...await r.json()};}
-const admin=(b,k=key)=>post('/admin/api',b,k),version={worldVersion:4,explorationVersion:4},join=token=>post('/join',{slot:0,...version},token);
+const admin=(b,k=key)=>post('/admin/api',b,k),version={worldVersion:5,explorationVersion:5},join=token=>post('/join',{slot:0,...version},token);
 const login=(user,password=pw,remember=false)=>post('/login',{user,password,remember},'');
 const packet=(seq,chat,more={})=>({seq,move:0,jump:false,attack:false,skill:-1,chat,...more});
 try{

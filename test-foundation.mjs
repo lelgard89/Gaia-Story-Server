@@ -15,7 +15,7 @@ async function connect(token,slot=0){
  const ws=new WebSocket(wsUrl);openSockets.add(ws);
  const frames=[];ws.on('message',b=>frames.push(JSON.parse(b.toString())));ws.on('close',()=>openSockets.delete(ws));
  await new Promise((res,rej)=>{ws.once('open',res);ws.once('error',rej);});
- ws.send(JSON.stringify({protocol:1,type:'auth',token,slot,worldVersion:4,explorationVersion:4}));
+ ws.send(JSON.stringify({protocol:1,type:'auth',token,slot,worldVersion:5,explorationVersion:5}));
  const peer={ws,frames,send(input){ws.send(JSON.stringify({protocol:1,type:'input',...input}));}};
  return peer;
 }
@@ -36,8 +36,8 @@ try{
  assert.ok(a.ok&&b.ok);assert.ok(a.websocket);
  assert.ok((await post('/create',{name:'Aster',job:1,look,extra},a.token)).ok);
  assert.ok((await post('/create',{name:'Briar',job:2,look,extra},b.token)).ok);
- assert.ok((await post('/join',{slot:0,worldVersion:4,explorationVersion:4},a.token)).ok);
- assert.ok((await post('/join',{slot:0,worldVersion:4,explorationVersion:4},b.token)).ok);
+ assert.ok((await post('/join',{slot:0,worldVersion:5,explorationVersion:5},a.token)).ok);
+ assert.ok((await post('/join',{slot:0,worldVersion:5,explorationVersion:5},b.token)).ok);
  const p=await connect(a.token),q=await connect(b.token);
  const w=await wait(p,f=>f.type==='welcome');assert.equal(w.players.length,2);assert.equal(mine(w).name,'Aster');assert.equal(w.resumed,false);
  await wait(q,f=>f.type==='welcome');
@@ -59,14 +59,14 @@ try{
  assert.equal(w2.resumed,false);assert.ok(mine(w2).x>400);
  resumed.send(input(4,-1));await wait(resumed,f=>f.type==='ack'&&f.seq===4);
  await sleep(180);resumed.ws.terminate();await sleep(60);
- const fallback=await post('/resume',{slot:0,worldVersion:4,explorationVersion:4},a.token);assert.ok(fallback.ok);assert.equal(fallback.resumed,false);
+ const fallback=await post('/resume',{slot:0,worldVersion:5,explorationVersion:5},a.token);assert.ok(fallback.ok);assert.equal(fallback.resumed,false);
  const httpPulse=await post('/pulse',input(5,0),a.token);assert.ok(httpPulse.ok);assert.ok(mine(httpPulse).x>350);
  const savedX=mine(httpPulse).x;
  console.log('PASS: dropped socket reconnects at same position; HTTPS fallback resumes the active character.');
  const r=await connect(a.token);await wait(r,f=>f.type==='welcome');
  const duplicate=await post('/login',{user:'Tester1',password:pw});assert.ok(duplicate.ok);await wait(r,f=>f.type==='error'&&f.code==='session_expired');
  assert.equal((await post('/pulse',input(6),a.token)).status,401);
- const again=await post('/join',{slot:0,worldVersion:4,explorationVersion:4},duplicate.token);assert.ok(again.ok);assert.ok(Math.abs(mine(again).x-savedX)<10);
+ const again=await post('/join',{slot:0,worldVersion:5,explorationVersion:5},duplicate.token);assert.ok(again.ok);assert.ok(Math.abs(mine(again).x-savedX)<10);
  const newer=await connect(duplicate.token);await wait(newer,f=>f.type==='welcome');
  newer.send(input(1,1));await wait(newer,f=>f.type==='ack'&&f.seq===1);await sleep(390);
  newer.send(input(2,0));await wait(newer,f=>f.type==='ack'&&f.seq===2);
@@ -81,8 +81,8 @@ try{
  assert.ok(!JSON.stringify(stored).includes(pw)&&!JSON.stringify(stored).includes(duplicate.token));
  console.log('PASS: periodic authoritative position persistence; no plaintext password or session token in database.');
  const stopPromise=stop();await wait(newer,f=>f.type==='maintenance');await stopPromise;
- await start();assert.equal((await post('/resume',{slot:0,worldVersion:4,explorationVersion:4},duplicate.token)).status,401);
- const fresh=await post('/login',{user:'Tester1',password:pw});const restored=await post('/join',{slot:0,worldVersion:4,explorationVersion:4},fresh.token);
+ await start();assert.equal((await post('/resume',{slot:0,worldVersion:5,explorationVersion:5},duplicate.token)).status,401);
+ const fresh=await post('/login',{user:'Tester1',password:pw});const restored=await post('/join',{slot:0,worldVersion:5,explorationVersion:5},fresh.token);
  assert.ok(Math.abs(mine(restored).x-beforeRestart)<10);assert.equal(mine(restored).y,544);
  console.log('PASS: graceful restart notice and saved position across restart; expired in-memory session requires sign-in.');
  await stop();await start({GAIA_MAINTENANCE:'true',GAIA_MAINTENANCE_MESSAGE:'Scheduled realm work'});

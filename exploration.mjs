@@ -1,12 +1,28 @@
 // Original Gaia Story traversal geometry and server-owned exploration state.
 // All coordinates are world-space feet positions. Platforms are one-way.
-import {ZONES,MAP_NAMES,TUTORIAL_ZONE} from "./world.mjs";
+import {ZONES,MAP_NAMES,TUTORIAL_ZONE,STARTER_ZONES,isStarterZone} from "./world.mjs";
 export {MAP_NAMES};
-export const EXPLORE_VERSION=4;
+export const EXPLORE_VERSION=5;
 const WIDTHS=ZONES.map(z=>z.width);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const MAPS=WIDTHS.map((width,zone)=>{
  const platforms=[[0,width,544]],climbers=[];
+ if(isStarterZone(zone)){
+  // Distinct hand-authored, short/clear learning routes.
+  const routes=[
+   [[930,1240,460],[1100,1440,365],[1265,1515,280]],
+   [[1020,1320,460],[1190,1510,365],[1355,1605,280],[2170,2480,470],[2340,2680,385],[2505,2755,300]],
+   [[1250,1570,460],[1430,1800,365],[1600,1880,280]],
+   [[840,1180,460],[1010,1400,365],[1180,1480,280],[1930,2280,470],[2110,2490,385],[2280,2580,300],[3110,3430,460],[3280,3620,365],[3445,3695,280]],
+   [[850,1210,460],[1030,1370,365],[1200,1450,280],[1840,2190,470],[2020,2360,385],[2185,2470,300]]
+  ][zone-11];
+  for(let i=0;i<routes.length;i+=3){
+   const a=platforms.length,[f,g,h]=routes.slice(i,i+3);
+   platforms.push(f,g,h);
+   climbers.push({x:f[0]+100,top:f[2],bottom:544,topId:a,bottomId:0,kind:0},{x:g[0]+60,top:g[2],bottom:f[2],topId:a+1,bottomId:a,kind:1},{x:h[0]+70,top:h[2],bottom:g[2],topId:a+2,bottomId:a+1,kind:0});
+  }
+  return {platforms,climbers,basePlatformCount:platforms.length,stone:320,rest:true,width};
+ }
  // Small groups, staggered heights, and unobstructed entrances/rest/NPC areas.
  for(let x=zone===0||zone===5?930:1320;x+585<width-250;x+=1150){
   const a=platforms.length,wide=(zone>=5||x>2600)&&((a+zone)%2===0);
@@ -126,6 +142,43 @@ for(const [zone,name,keeper,desc] of stories){
  QUESTS.push({id,npc:npc.id,min,name,desc:'Open the hidden lantern cache in '+MAP_NAMES[zone]+', then report to '+keeper+'.',kind:'cache',zone,cache:cache.id,need:1,xp:260+min*34,gold:85+min*8,category:'Main',requires:previous});previous=id;
  if(zone!==1)QUESTS.push({id:QUESTS.length,npc:npc.id,min,name:'Rare Hunt: '+MAP_NAMES[zone],desc:'Defeat the regional rare guardian, then report to '+keeper+'.',kind:'rare',zone,need:1,xp:270+min*35,gold:100+min*8,category:'Side',requires:id});
 }
+// All life-cycle records are append-only. Older characters retain the six
+// original academy quests; v28 characters use these new chapter IDs.
+export const ACADEMY=[
+ {zone:11,level:1,title:'Arrival',mentor:'Mira',quest:66,final:66},
+ {zone:12,level:2,title:'Training',mentor:'Tarin',quest:67,final:68},
+ {zone:13,level:3,title:'Equipment',mentor:'Liora',quest:69,final:69},
+ {zone:14,level:4,title:'Fieldcraft',mentor:'Pip',quest:70,final:72},
+ {zone:15,level:5,title:'Graduation',mentor:'Eryn',quest:73,final:73}
+];
+const academyNpcs=[
+ ['Mira','Arrival guide',0,480,'Welcome, Wanderer. Walk, jump, climb the ladder at x1030 and the rope at x1160; then return here.'],
+ ['Tarin','Training instructor',5,480,'Use Z to attack the training creatures ahead. Your first ability arrives after the arrival lesson. Learn to use 1.'],
+ ['Liora','Equipment mentor',3,480,'Your first upgrade is in your bag. Press I, select the Trail Hood and equip it.'],
+ ['Pip','Fieldcraft guide',0,480,'Fight the meadow creatures, collect two Moss Pearls with E, and bring them back. I will show you how to make restorative tonics.'],
+ ['Eryn','Graduation keeper',7,480,'Defeat the Hollow Lantern at the eastern end of the cavern. Move away when its attack area glows. Return here to graduate.']
+];
+for(let i=0;i<ACADEMY.length;i++){const a=ACADEMY[i],[name,title,sprite,x,text]=academyNpcs[i];a.npc=NPCS.length;NPCS.push({id:a.npc,zone:a.zone,x,name,title,sprite,text});}
+export const ACADEMY_MERCHANT=NPCS.length;
+NPCS.push({id:ACADEMY_MERCHANT,zone:13,x:800,name:'Mallow',title:'Beginner provisions',sprite:1,text:'I sell health and mana tonics for the road. Earn gold in training, and spend only what you need.'});
+const lessons=[
+ [0,'First Footsteps','Walk 150 px, jump, climb a ladder and climb a rope. Return to Mira.','tutorial',4,0,0,true],
+ [1,'Practice Makes Progress','Defeat 3 training creatures using Z in the eastern practice yard.','kill',3,0,8,false],
+ [1,'A Spark Within','Cast Crescent Strike (1) successfully near a creature.','action',1,0,12,true,'cast'],
+ [2,'Dress for the Road','Equip the Trail Hood from your inventory (I).','action',1,0,10,true,'equip'],
+ [3,'Meadow Patrol','Defeat 3 meadow creatures.','kill',3,0,8,false],
+ [3,'Gathering Practice','Collect two personal material drops using E.','action',2,0,4,false,'pickup'],
+ [3,'Fieldcrafted Tonic','Bring 2 Moss Pearls to Pip to craft two Rose Tonics.','collect',2,0,0,true],
+ [4,'The Hollow Lantern','Defeat the cavern guardian and return to Eryn.','boss',1,0,25,true]
+];
+for(const [stage,name,desc,kind,need,xp,gold,advance,event] of lessons){
+ const a=ACADEMY[stage],id=QUESTS.length;
+ QUESTS.push({id,npc:a.npc,zone:a.zone,min:a.level,name,desc,kind,need,xp,gold,category:'Tutorial',requires:id===66?-1:id-1,academy:stage+1,advance,...(event?{event}:{}),...(kind==='collect'?{material:0}:{}),...(stage===4?{graduate:true}:{})});
+}
+export function freshAcademy(c){return c.tutorial?.status==='active'&&c.tutorial?.journey===28;}
+export function academyStage(c){return ACADEMY[Math.max(0,Math.min(4,(c.tutorial?.stage||1)-1))];}
+export const academyZone=c=>freshAcademy(c)?academyStage(c).zone:TUTORIAL_ZONE;
+export const academyQuest=c=>freshAcademy(c)?66:9;
 export const BOSSES=[
  {zone:2,x:7150,species:4,name:'Thorn Regent',level:7,hp:390,damage:18},
  {zone:3,x:6250,species:5,name:'Willowheart',level:12,hp:650,damage:26},
@@ -135,7 +188,7 @@ export const zoneIndex=p=>MAPS[p.zone]?p.zone:0;
 export const mapFor=p=>MAPS[zoneIndex(p)];
 export function tutorialActive(c){return c.tutorial?.status==='active';}
 export function ensureExplore(c){
- const e=c.exploration??={discovered:[],quests:[],bind:tutorialActive(c)?TUTORIAL_ZONE:0,landmarks:[]};
+ const e=c.exploration??={discovered:[],quests:[],bind:tutorialActive(c)?academyZone(c):0,landmarks:[]};
  e.discovered??=[];e.quests??=[];e.landmarks??=[];e.caches??=[];
  while(e.caches.length<CACHES.length)e.caches.push(false);
  while(e.discovered.length<MAPS.length)e.discovered.push(false);
@@ -144,7 +197,11 @@ export function ensureExplore(c){
  if(!MAPS[e.bind]?.rest)e.bind=0;
  // Old characters never have tutorial progress reset or get moved to the sanctuary.
  c.tutorial??={status:'legacy'};
- if(c.tutorial.status==='active'&&c.tutorial.autoGuide===true&&e.quests[9].state===0){
+ if(freshAcademy(c)){
+  const a=academyStage(c);e.bind=a.zone;
+  const q=QUESTS.slice(a.quest,a.final+1).find(q=>e.quests[q.id].state!==2);
+  if(q&&e.quests[q.id].state===0)e.quests[q.id]={state:1,count:0,flags:0,distance:0};
+ }else if(c.tutorial.status==='active'&&c.tutorial.autoGuide===true&&e.quests[9].state===0){
   e.quests[9]={state:1,count:0,flags:0,distance:0};
  }
  const today=new Date().toISOString().slice(0,10);
@@ -152,24 +209,24 @@ export function ensureExplore(c){
  return e;
 }
 export function available(c,q,e=ensureExplore(c)){
- return c.level>=q.min&&(q.requires<0||e.quests[q.requires].state===2)&&(q.category!=='Tutorial'||tutorialActive(c));
+ return (c.level>=q.min||freshAcademy(c)&&q.academy===academyStage(c).level)&&(q.requires<0||e.quests[q.requires].state===2)&&(q.category!=='Tutorial'||(tutorialActive(c)&&(freshAcademy(c)?q.academy===academyStage(c).level:!q.academy)));
 }
 export function questAction(p,event,amount=1){
  if(!p.explore)return false;
  const e=ensureExplore(p.c);let changed=false;
  for(const q of QUESTS){const row=e.quests[q.id];
-  if(q.kind==='action'&&q.event===event&&row.state===1&&(q.category!=='Tutorial'||p.zone===TUTORIAL_ZONE)&&row.count<q.need){row.count=Math.min(q.need,row.count+amount);changed=true;}
+  if(q.kind==='action'&&q.event===event&&row.state===1&&(q.category!=='Tutorial'||p.zone===q.zone)&&row.count<q.need){row.count=Math.min(q.need,row.count+amount);changed=true;}
  }
  return changed;
 }
 export function tutorialFlag(p,bit){
- if(!p.explore||p.zone!==TUTORIAL_ZONE||!tutorialActive(p.c))return false;
- const row=ensureExplore(p.c).quests[9];if(row.state!==1||(row.flags||0)&bit)return false;
+ if(!p.explore||p.zone!==academyZone(p.c)||!tutorialActive(p.c))return false;
+ const row=ensureExplore(p.c).quests[academyQuest(p.c)];if(row.state!==1||(row.flags||0)&bit)return false;
  row.flags=(row.flags||0)|bit;row.count++;return true;
 }
 export function tutorialMotion(p,dx,jumped,climber,save,checkpoint){
- if(!p.explore||p.zone!==TUTORIAL_ZONE||!tutorialActive(p.c)||p.dead)return;
- const row=ensureExplore(p.c).quests[9];if(row.state!==1)return;
+ if(!p.explore||p.zone!==academyZone(p.c)||!tutorialActive(p.c)||p.dead)return;
+ const row=ensureExplore(p.c).quests[academyQuest(p.c)];if(row.state!==1)return;
  let changed=false;
  if(Math.abs(dx)>0&&p.foot===0&&!(row.flags&1)){row.distance=Math.min(150,(row.distance||0)+Math.abs(dx));if(row.distance>=150)changed=tutorialFlag(p,1)||changed;}
  if(jumped)changed=tutorialFlag(p,2)||changed;
@@ -245,7 +302,7 @@ export function addXP(c,amount){const old=c.level;c.xp+=amount;while(c.level<200
 export function explorationFrame(p){
  if(!p.explore)return null;
  const e=ensureExplore(p.c);
- return {discovered:e.discovered,landmarks:e.landmarks,caches:e.caches,bind:e.bind,tutorial:p.c.tutorial.status,tutorialFlags:e.quests[9].flags||0,quests:QUESTS.map(q=>({state:e.quests[q.id].state,count:questCount(p.c,q,e),available:available(p.c,q,e)})),nearStone:nearStone(p),nearTrainer:nearTrainer(p)};
+ return {discovered:e.discovered,landmarks:e.landmarks,caches:e.caches,bind:e.bind,tutorial:p.c.tutorial.status,tutorialFlags:e.quests[academyQuest(p.c)].flags||0,academyStage:freshAcademy(p.c)?academyStage(p.c).level:0,academyQuest:freshAcademy(p.c)?QUESTS.slice(academyStage(p.c).quest,academyStage(p.c).final+1).find(q=>e.quests[q.id].state!==2)?.id??-1:-1,quests:QUESTS.map(q=>({state:e.quests[q.id].state,count:questCount(p.c,q,e),available:available(p.c,q,e)})),nearStone:nearStone(p),nearTrainer:nearTrainer(p)};
 }
 export const explorationActions=new Set(['questAccept','questTurnIn','fast','rest','tutorialSkip','cache','shortcut']);
 export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
@@ -275,7 +332,7 @@ export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   p.move=0;p.motionRev++;p.attackUntil=0;return commit('Used the hidden lantern passage.');
  }
  if(cmd.action==='tutorialSkip'){
-  if(!tutorialActive(c)||current!==TUTORIAL_ZONE||!near(p,NPCS[6].x,135))return reject('Speak to Guide Mira to skip the tutorial.');
+  if(!tutorialActive(c)||current!==academyZone(c)||!near(p,NPCS[freshAcademy(c)?academyStage(c).npc:6].x,135))return reject('Speak to Guide Mira to skip the tutorial.');
   for(const q of QUESTS)if(q.category==='Tutorial'&&e.quests[q.id].state===1)e.quests[q.id]={state:0,count:0};
   depart('skipped');return commit('Academy skipped. Welcome to Crystal Glade.');
  }
@@ -287,7 +344,7 @@ export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
    e.bind=current;p.hp=maxHP(p);p.mp=maxMP(p);return commit('Restored and bound to '+MAP_NAMES[current]);
   }
   const id=cmd.id;
-  if(tutorialActive(c)||id===TUTORIAL_ZONE)return reject('The sanctuary is only for new adventurers.');
+  if(tutorialActive(c)||id===TUTORIAL_ZONE||isStarterZone(id))return reject('The sanctuary is only for new adventurers.');
   if(!MAPS[id]||!e.discovered[id]||!e.discovered[current])return reject('Discover that waystone first.');
   if(id===current)return reject('You are already here.');
   p.zone=id;p.x=MAPS[id].stone;resetVertical(p);p.move=0;p.motionRev++;p.attackUntil=0;p.attackSkill=-1;p.wardUntil=now+1200;
@@ -298,17 +355,36 @@ export function applyExplore(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  if(npc.zone!==current||!near(p,npc.x,135))return reject('Speak to '+npc.name+' to continue.');
  if(cmd.action==='questAccept'){
   if(row.state!==0||!available(c,q,e))return reject('Quest unavailable: complete its prerequisite or reach the required level.');
-  row.state=1;row.count=0;row.flags=0;if(q.id===9)row.distance=0;return commit('Accepted: '+q.name);
+  row.state=1;row.count=0;row.flags=0;if(q.kind==='tutorial')row.distance=0;return commit('Accepted: '+q.name);
  }
  if(row.state!==1||!available(c,q,e)||questCount(c,q)<q.need)return reject('Quest objectives are not complete.');
  if(q.kind==='collect')c.loot[q.material]-=q.need;
- row.state=2;const levelUp=addXP(c,q.xp);c.gold+=q.gold;
+ row.state=2;
+ if(q.academy&&freshAcademy(c)){
+  const a=academyStage(c),r=c.rpg;
+  c.gold+=q.gold;
+  if(q.id===68&&r)r.inventory[30]=Math.min(99,r.inventory[30]+1);
+  if(q.id===72&&r)r.inventory[80]=Math.min(999,r.inventory[80]+2);
+  if(q.advance){
+   if(q.graduate){
+    c.level=Math.max(5,c.level);
+    if(r){r.inventory[80]=Math.min(999,r.inventory[80]+2);r.inventory[82]=Math.min(999,r.inventory[82]+2);r.inventory[75]=Math.min(99,r.inventory[75]+1);r.titleId=1;}
+    depart('graduated');return commit('Graduated at level 5! Wanderer training complete. Welcome to Crystal Glade.');
+   }
+   c.tutorial.stage=a.level+1;c.level=Math.max(c.level,a.level+1);c.xp=0;
+   if(r){if(a.level===1)r.ranks[0]=Math.max(1,r.ranks[0]);if(a.level===2)r.ranks[1]=Math.max(1,r.ranks[1]);if(a.level===3)r.ranks[2]=Math.max(1,r.ranks[2]);if(a.level===4)r.ranks[3]=Math.max(1,r.ranks[3]);}
+   const next=academyStage(c);e.bind=next.zone;e.discovered[next.zone]=true;p.zone=next.zone;p.x=320;resetVertical(p);p.dir=1;p.move=0;p.motionRev++;p.attackUntil=0;p.attackSkill=-1;p.wardUntil=now+2000;p.hp=maxHP(p);p.mp=maxMP(p);
+   ensureExplore(c);return commit('Level '+c.level+'! '+MAP_NAMES[next.zone]+' unlocked.');
+  }
+  ensureExplore(c);return commit(q.id===72?'Crafted Rose Tonics!':'Completed: '+q.name+' — next lesson started.');
+ }
+ const levelUp=addXP(c,q.xp);c.gold+=q.gold;
  if(levelUp){p.hp=maxHP(p);p.mp=maxMP(p);}
  if(q.graduate){const bag=c.rpg?.inventory;if(bag){bag[80]=Math.min(999,bag[80]+3);bag[82]=Math.min(999,bag[82]+3);}depart('graduated');return commit('Graduated! +3 health and mana tonics. Welcome to Crystal Glade.');}
  return commit('Completed: '+q.name+'  +'+q.xp+' XP  +'+q.gold+' gold');
 }
 export function respawnPoint(p){
- const z=tutorialActive(p.c)?TUTORIAL_ZONE:p.explore?ensureExplore(p.c).bind:zoneIndex(p);
+ const z=tutorialActive(p.c)?academyZone(p.c):p.explore?ensureExplore(p.c).bind:zoneIndex(p);
  const zone=MAPS[z]&&(!p.explore||MAPS[z].rest)?z:0;
  return {zone,x:320};
 }

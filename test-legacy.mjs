@@ -13,7 +13,7 @@ async function post(route,b,token=''){const r=await fetch(base+route,{method:'PO
 const look=[0,0,0,0,0,0],extra=[0,0,0,0,0,0,0],pw='test-password-123';
 try{
  await start();
- assert.equal((await post('/join',{slot:0,worldVersion:4,explorationVersion:4})).status,401);
+ assert.equal((await post('/join',{slot:0,worldVersion:5,explorationVersion:5})).status,401);
  assert.equal((await post('/register',{user:'Tester1',password:pw,invite:'invalid'})).ok,false);
  const a=await post('/register',{user:'Tester1',password:pw,invite:'integration-key-alpha-1'});assert.ok(a.ok);
  assert.equal((await post('/register',{user:'Other1',password:pw,invite:'integration-key-alpha-1'})).ok,false);
@@ -24,8 +24,8 @@ try{
  assert.equal((await post('/create',{name:'Aster',job:2,look,extra},b.token)).ok,false);
  assert.ok((await post('/create',{name:'Briar',job:2,look,extra},b.token)).ok);
  assert.equal((await post('/join',{slot:0},a.token)).status,409);
- assert.ok((await post('/join',{slot:0,worldVersion:4,explorationVersion:4},a.token)).ok);
- const joined=await post('/join',{slot:0,worldVersion:4,explorationVersion:4},b.token);assert.equal(joined.players.length,2);assert.equal(joined.zone,5);
+ assert.ok((await post('/join',{slot:0,worldVersion:5,explorationVersion:5},a.token)).ok);
+ const joined=await post('/join',{slot:0,worldVersion:5,explorationVersion:5},b.token);assert.equal(joined.players.length,2);assert.equal(joined.zone,11);
  // Exercise confirmed tutorial skip via real movement and server validation before the old glade checks.
  for(const token of [a.token,b.token])await post('/pulse',{seq:1,move:1,jump:false,attack:false},token);
  await sleep(520);
@@ -42,7 +42,7 @@ try{
  for(let i=0;i<27;i++){latest=await pulse(a.token,++seq,0,true);if(latest.players.find(p=>p.id==='tester1').gold>0)break;await sleep(120);}
  assert.ok(latest.players.find(p=>p.id==='tester1').gold>0);assert.ok(latest.players.find(p=>p.id==='tester1').xp>=25);
  console.log('PASS: server-controlled combat, XP and gold');
- assert.ok((await post('/leave',{},a.token)).ok);assert.ok((await post('/logout',{},b.token)).ok);assert.equal((await post('/join',{slot:0,worldVersion:4,explorationVersion:4},b.token)).status,401);
+ assert.ok((await post('/leave',{},a.token)).ok);assert.ok((await post('/logout',{},b.token)).ok);assert.equal((await post('/join',{slot:0,worldVersion:5,explorationVersion:5},b.token)).status,401);
  const stored=readFileSync(path.join(data,'world.json'),'utf8');assert.ok(!stored.includes(pw));assert.ok(JSON.parse(stored).accounts.tester1.characters[0].gold>0);
  await stop();await start();const again=await post('/login',{user:'tester1',password:pw});assert.ok(again.ok);assert.ok(again.characters[0].gold>0);
  console.log('PASS: logout invalidation, password hashing and restart persistence');

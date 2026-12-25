@@ -1,8 +1,8 @@
 /** Authoritative online combat. The client never supplies damage, loot, HP, mana or position. */
 import {signature} from './mastery.mjs';
-import {MAPS,BOSSES,initExplore,resetVertical,killProgress,applyExplore,respawnPoint,questAction} from './exploration.mjs';
+import {MAPS,BOSSES,initExplore,resetVertical,killProgress,applyExplore,respawnPoint,questAction,freshAcademy} from './exploration.mjs';
 import {ITEMS} from './catalog.mjs';
-import {ZONES,zoneOf,derive,ensureProgress,skillRank,unlocked,addReward,addItem,usable,applyRpg,validCommand} from './progression.mjs';
+import {ZONES,zoneOf,derive,ensureProgress,skillRank,unlocked,addReward,addItem,usable,applyRpg,validCommand,syncStarterSkills} from './progression.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const skill=(name,cost,cd,power,range,kind,desc,extra={})=>({name,cost,cd,power,range,kind,desc,...extra});
 // Keep the original class order and ability names used by the client.
@@ -43,6 +43,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
  const enemies=[];
  for(const [zone,map] of (expanded?ZONES:ZONES.slice(0,1)).entries()){
   for(const [i,x] of map.spawns.entries()){
+   if(zone>=11)continue;
    const regional=zone>=5,variant=i%3,species=regional?[[0,2,3],[4,5,2],[1,3,5],[0,2,5],[4,6,5],[1,4,6]][zone-5][variant]:i%SPECIES.length,d=SPECIES[species],boost=[0,0,1,6,12][zone]??0;
    const lvl=regional?map.min+variant:d[1]+boost,hp=zone===5?30+variant*7:regional?45+lvl*9:d[2]+boost*8;
    enemies.push({id:enemies.length+1,zone,species,name:regional?REGIONAL_SPECIES[zone-5][variant]:d[0],level:lvl,maxhp:hp,hp,damage:zone===5?3+variant:regional?4+lvl:d[3]+boost,speed:d[4],aggro:zone===5?110:d[5],material:regional?[[0,1,3],[0,2,4],[1,2,3],[3,5,6],[2,5,6],[4,5,6]][zone-5][variant]:d[6],regional,pattern:regional&&zone!==5?['lunger','caster','bulwark'][variant]:'melee',variant:regional?zone*3+variant:0,exploreOnly:regional||(zone===0&&x>=2600),x,home:x,y:GROUND,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
@@ -50,7 +51,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
  }
  if(exploration){
   for(const [zone,map] of MAPS.entries()){
-   if(zone===1||zone===5)continue;
+   if(zone===1||zone===5||zone>=11)continue;
    for(let base=1;base<map.platforms.length;base+=3){
     const i=base+Math.floor((base-1)/3)%3,f=map.platforms[i],x=(f[0]+f[1])/2,level=[2,0,3,9,15][zone]??ZONES[zone].min+3,hp=zone===0?55:60+level*7;
     enemies.push({id:enemies.length+1,zone,species:2,name:['Canopy Dewflutter','Village Watcher','Reach Amberwing','Moonwillow Wisp','Prism Cavewing','','Fern Guardian','Spore Lookout','Quartz Guardian','Relic Keeper','Gloom Watcher'][zone],level,maxhp:hp,hp,damage:zone===0?5:6+level,speed:76,aggro:155,material:3,x,home:x,y:f[2],left:f[0]+12,right:f[1]-12,exploreOnly:true,elite:zone!==0,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
@@ -63,9 +64,21 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    enemies.push({id:enemies.length+1,zone,species:(zone+2)%7,name:rareNames[zone],level,hp,maxhp:hp,damage:8+level,home:x,x,y:GROUND,speed:pattern==='lunger'?112:70,aggro:240,material:6,rare:true,elite:true,pattern,exploreOnly:true,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
   }
  }
+ // Append new academy enemies after all original enemy IDs.
+ if(expanded&&exploration){
+  const names={12:['Training Sprout','Practice Flutter','Lantern Dummy'],14:['Petal Sprout','Pearl Hopper','Meadow Fawn'],15:['Cave Sprout','Lantern Wisp','Crystal Pup']};
+  for(const zone of [12,14,15]){
+   const map=ZONES[zone];
+   for(const [i,x] of map.spawns.entries()){
+    const variant=i%3,hp=zone===12?24+variant*4:zone===14?39+variant*5:52+variant*5;
+    enemies.push({id:enemies.length+1,zone,species:[0,2,3][variant],name:names[zone][variant],level:map.min,maxhp:hp,hp,damage:zone===12?2:zone===14?4:5,speed:zone===12?42:60,aggro:zone===12?95:125,material:0,regional:true,variant:zone*3+variant,pattern:'melee',exploreOnly:true,home:x,x,y:GROUND,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+   }
+  }
+  enemies.push({id:enemies.length+1,zone:15,species:6,name:'Hollow Lantern',level:5,hp:150,maxhp:150,damage:9,home:3050,x:3050,y:GROUND,speed:60,aggro:170,material:0,boss:true,elite:true,pattern:'bulwark',exploreOnly:true,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+ }
  let eventSeq=0,dropSeq=0;const events=[],drops=[];
- const maxHP=p=>100+Math.min(199,Math.max(0,p.c.level-1))*3+(p.stats?.hp||0);
- const maxMP=p=>100+Math.min(199,Math.max(0,p.c.level-1))*2+(p.stats?.mp||0);
+ const maxHP=p=>(p.c.origin==="v28"&&p.c.level===1?97:100)+Math.min(199,Math.max(0,p.c.level-1))*3+(p.stats?.hp||0);
+ const maxMP=p=>(p.c.origin==="v28"?Math.min(100,30+(p.c.level-1)*5):100)+Math.min(199,Math.max(0,p.c.level-1))*2+(p.stats?.mp||0);
  function bag(p){
   if(!Array.isArray(p.c.loot))p.c.loot=MATERIALS.map(()=>0);
   for(let i=0;i<MATERIALS.length;i++)if(!Number.isSafeInteger(p.c.loot[i])||p.c.loot[i]<0)p.c.loot[i]=0;
@@ -117,6 +130,10 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   const eligible=[...e.ledger.values()].map(d=>({d,p:players.get(d.user)})).filter(({d,p})=>p&&zoneOf(p)===e.zone&&p.slot===d.slot&&d.at>=now-30000&&Math.abs(p.x-e.x)<=600&&(!e.exploreOnly||p.explore));
   const total=eligible.reduce((s,q)=>s+q.d.damage,0);
   for(const {d,p} of eligible){
+   if(freshAcademy(p.c)){
+    // Stage completion, not farming, awards the next level.
+    p.c.gold+=1;event('gold',p.x,p.y,1,{owner:key(p)});killProgress(p,e);addDrop(p,e,now);checkpoint(p);continue;
+   }
    const xp=Math.max(1,Math.floor((25+(e.level-1)*4)*(e.boss?5:e.rare?3:e.elite?2:1)*(p.explore&&p.c.job===0&&p.c.level<20?1.25:1)*d.damage/Math.max(1,total)));
    const gold=Math.max(1,Math.floor((5+Math.floor((e.level-1)/2))*(e.boss?6:e.rare?4:e.elite?2:1)*d.damage/Math.max(1,total)));
    p.c.xp+=xp;p.c.gold+=gold;
@@ -124,6 +141,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    const old=p.c.level;
    while(p.c.level<200&&p.c.xp>=p.c.level*100){p.c.xp-=p.c.level*100;p.c.level++;}
    if(p.c.level>old){
+    syncStarterSkills(p.c);
     if(alive(p)){p.hp=maxHP(p);p.mp=maxMP(p);}
     event('level',p.x,p.y,p.c.level,{actor:p.user,owner:key(p),text:'Level up!'});
    }
@@ -137,7 +155,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    if(item)event('pickup',p.x,p.y,1,{owner:key(p),text:item});checkpoint(p);
   }
   if(eligible.length)save();
-  e.ledger.clear();e.poison=[];e.state='dead';e.target=null;e.windupUntil=0;e.respawn=now+(e.boss?90000:e.rare?60000:e.elite?15000:6000);
+  e.ledger.clear();e.poison=[];e.state='dead';e.target=null;e.windupUntil=0;e.respawn=now+(e.zone===15&&e.boss?12000:e.boss?90000:e.rare?60000:e.elite?15000:6000);
  }
  function hit(p,e,base,now,critical=true){
   if(!alive(p)||e.hp<=0)return 0;
@@ -166,7 +184,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   if(now<p.actionAt||now<p.skillAt[id]){notice(p,'Ability is cooling down',now);return;}
   if(p.mp<s.cost){notice(p,'Not enough resource',now);return;}
   if(s.finisher&&p.combo<1){notice(p,'Build a combo point first',now);return;}
-  if(questAction(p,"cast")){checkpoint(p);save();}
+  if(!freshAcademy(p.c)&&questAction(p,"cast")){checkpoint(p);save();}
   p.mp-=s.cost;p.skillAt[id]=now+s.cd;p.actionAt=now+300;p.attackUntil=now+320;p.attackSkill=id;p.lastCombatAt=now;
   event('skill',p.x,p.y,0,{actor:p.user,skill:id,text:s.name,dir:p.dir,range:s.range,job:p.c.job,style:s.kind});
   if(s.ward)p.wardUntil=Math.max(p.wardUntil,now+s.ward);
@@ -175,7 +193,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   if(s.kind==='mana'){const gain=Math.min(maxMP(p)-p.mp,s.power);p.mp+=gain;if(gain>0)event('mana',p.x,p.y,Math.round(gain),{owner:key(p)});}
   if(s.kind==='heal'||s.kind==='hybrid')heal(p,s,now);
   if(s.kind==='damage'||s.kind==='hybrid'){
-   const victims=targets(p,s),extra=s.finisher?p.combo*12:0;if(s.finisher)p.combo=0;
+   const victims=targets(p,s),extra=s.finisher?p.combo*12:0;if(freshAcademy(p.c)&&id===0&&victims.length&&questAction(p,'cast')){checkpoint(p);save();}if(s.finisher)p.combo=0;
    if(!victims.length&&s.kind!=='hybrid')notice(p,'No target in range',now);
    for(const e of victims){
     let total=0;

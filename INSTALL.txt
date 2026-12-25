@@ -1,15 +1,15 @@
-GAIA STORY ALPHA v0.0.27 — ADVENTURE & CLASS MASTERY
+GAIA STORY ALPHA v0.0.28 — A WANDERER'S BEGINNING
 =================================================================
-Install the matching client and server together. v27 uses worldVersion=4
-and explorationVersion=4 because world geometry and quest records changed.
+Install the matching client and server together. v28 uses worldVersion=5
+and explorationVersion=5 because world geometry and quest records changed.
 
 RAILWAY / GITHUB
-1. Ask testers to log out. Back up the current repository, the v26 client,
+1. Ask testers to log out. Back up the current repository, the v27 client,
    and world.json from your existing Railway persistent volume. Preserve
    the service, domain, volume mount, GAIA_DATA, GAIA_INVITES, HOST=0.0.0.0,
    existing assigned PORT and other environment variables. Do not upload
    world.json, invitation secrets, node_modules, or a replacement database.
-2. Extract Gaia_Story_Server_v27_Update.zip. In the existing server GitHub
+2. Extract Gaia_Story_Server_v28_Update.zip. In the existing server GitHub
    repository's root, replace the thirteen runtime files in ONE commit:
       server.mjs
       combat.mjs
@@ -27,31 +27,32 @@ RAILWAY / GITHUB
    The test scripts and release notes may be uploaded too. Do not create
    another Railway service. Keep the startup command npm start (Node >=20).
 3. Let Railway redeploy. Check the log for:
-   Gaia Online Alpha v0.0.27 Adventure & Class Mastery (network 3 / 60 Hz / 15 Hz WebSocket)
+   Gaia Online Alpha v0.0.28 A Wanderer's Beginning (network 3 / 60 Hz / 15 Hz WebSocket)
    Check https://gaia-story-server-production.up.railway.app/health
-   Expected: ok:true, release:"0.0.27", regions:11, worldVersion:4,
-   explorationVersion:4, combatVersion:2, rememberLogin:true, websocket:true.
-   Do not connect using the old v26 client: it deliberately receives an
+   Expected: ok:true, release:"0.0.28", regions:16, worldVersion:5,
+   explorationVersion:5, combatVersion:2, rememberLogin:true, websocket:true.
+   Do not connect using the old v27 client: it deliberately receives an
    update-required response instead of mismatched collision geometry.
-4. Import Gaia_Story_Alpha_v27.yyz into GameMaker. Run a Windows debug build
+4. Import Gaia_Story_Alpha_v28.yyz into GameMaker. Run a Windows debug build
    first. The original project identity and local save names are retained.
-   The title screen and Windows version now display 0.0.27.
+   The title screen and Windows version now display 0.0.28.
 5. Sign in to your existing realm and use the checklist below.
 
 SAVE MIGRATION
-All 11 existing region IDs, original quest IDs 0–46, classes, appearances,
+All 11 previous region IDs, previous quest IDs 0–65, classes, appearances,
 inventory, materials, skill ranks, XP, gold, account password hashes,
 remembered-device token records, and used invitations are retained.
 Existing characters keep their saved region and X coordinate (vertical
 position re-enters on the ground as before) and are not forced to tutorial.
-All newly created characters start as Wanderers in Dawnpetal Sanctuary.
+New characters start at level 1 in Dawnpetal Arrival, zone 11.
+Existing active tutorial characters stay in old Dawnpetal Sanctuary (zone 5).
 Quest/discovery arrays extend lazily and existing values are preserved.
-Rollback: stop the new service before restoring the v26 server AND the
+Rollback: stop the new service before restoring the v27 server AND the
 pre-upgrade database backup. Backing up both is important: the old client
 does not understand new map IDs, quest records or extended world widths.
 Only restore a backup if necessary; post-upgrade progress would be lost.
 
-ACADEMY
+LEGACY ACADEMY (previously created v26/v27 characters only)
 - Mira at x480: Trail Basics automatically begins; walk 150 px, jump, climb ladder
   at x1030 (W), then rope at x1160 (W). Return to Mira (F).
 - Tarin at x760: defeat 3 practice creatures east of x1650, then
@@ -108,10 +109,10 @@ npm ci
 npm test
 Optional client logic simulation: extract the YYZ into ../game (or set
 GAIA_CLIENT_DIR to the extracted client directory) then run:
-node test-client-v27.mjs
+node test-client-v28.mjs
 These tests use local temporary data, not your Railway database.
 
-See Gaia_Story_v27_Changelog_and_Testing.txt for the feature list and
+See Gaia_Story_v28_Changelog_and_Testing.txt for the feature list and
 manual GameMaker/Railway test checklist. Actual Windows GameMaker
 compilation, visual rendering, and live Railway deployment remain to
 be verified by the owner. No new player data or deployment was performed
@@ -125,3 +126,10 @@ NEW IN V27
   new signature skill. At Runa you may reinforce equipment slots.
 - Set GAIA_ADMIN_KEY in Railway Variables to enable the private owner
   web console. Follow ADMIN_GUIDE.txt. Do not share this secret with GMs.
+
+NEW IN V28 — FIVE STARTER REGIONS
+See the changelog for the full level-by-level instructions and tests.
+New players stay Wanderer until level 20. Academy stage milestones
+advance levels, not combat XP, and transfer to the next map.
+Existing characters and staff records are unchanged. Do not delete or
+reset a character that is in the previous tutorial.
