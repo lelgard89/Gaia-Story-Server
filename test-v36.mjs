@@ -12,7 +12,7 @@ function hero(job,level,extra={}){
  players.set(name,p);return p;
 }
 function act(p,action,id){combat.apply(p,{rpg:{action,id}},clock+=1000);}
-assert.equal(SKILL_RULES_VERSION,2);
+assert.equal(SKILL_RULES_VERSION,3);
 for(let job=1;job<=5;job++){
  const p=hero(0,20),c=p.c;
  // Class choice is still authoritative and only available with the mentor.

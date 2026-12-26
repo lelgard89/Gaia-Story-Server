@@ -1,6 +1,6 @@
-GAIA STORY MULTIPLAYER SERVER v0.0.36 — INSTALLATION
+GAIA STORY MULTIPLAYER SERVER v0.0.37 — INSTALLATION
 ==================================================
-Use together with the Alpha v0.0.36 GameMaker YYZ.
+Use together with the Alpha v0.0.37 GameMaker YYZ.
 
 1. Back up your existing Railway persistent world.json, and keep all
    existing environment variables, deployment configuration, Railway
@@ -10,22 +10,26 @@ Use together with the Alpha v0.0.36 GameMaker YYZ.
    The ZIP contains server source, tests and documentation only. Do not
    upload account databases, credentials or node_modules.
 3. Let Railway redeploy the existing service (npm start / node server.mjs).
-4. Check the /health response: release 0.0.36, skillRulesVersion 2,
+4. Check /health: release 0.0.37, skillRulesVersion 3,
    combatVersion 2, worldVersion 5, explorationVersion 5, network 3.
-5. Import the new YYZ with GameMaker and launch. Use the existing realm
-   URL and login. Test an existing character and a new Wanderer.
+5. Import the new YYZ as a separate project in GameMaker and launch.
+   Use your existing realm URL and login. Test a current character and
+   a new Wanderer.
 
 SAVE COMPATIBILITY
-No schema migration, database reset or new environment variable required.
-Previously earned class ranks remain untouched. Future class rank training
-is gated by the acquired skill's unlock level plus four levels per rank.
-Existing legacy advancement paths and skills remain available. Previously
-earned Wanderer skill ranks follow the existing v31 rules.
-Skill cost, cooldown, XP, level limits, talent and specialization point
-budgets, character classes and advancement levels remain unchanged.
-Higher-rank timed effects and poison now scale alongside power.
-An older v31-v35 client retains protocol compatibility, but may not show
-new support-effect values or accurate training advice. The v36 client can
-show the old realm's rules until you deploy the server update.
+No manual schema migration, database reset or new environment variable.
+Existing characters retain XP, levels, class, specialization, learned
+ranks, general talents, equipment, quests, and existing legacy paths.
+Four additional class talent ranks start at zero on existing saves.
+New class talents consume the existing talent-point budget.
+Resource changes apply to the milestone-track permanent classes only.
+Wanderer and veteran legacy resource regeneration remain unchanged.
+Appropriately leveled monster kills reward more XP for modern graduated
+Wanderers from level 5 to 19. Level thresholds are unchanged.
+Point resets are optional, free, require Kael after graduation, and
+are blocked during recent combat. They do not change your class or
+specialization. Grandfathered ranks above a modern cap cannot be reset.
+Old clients retain existing protocol features but do not expose new
+v37 features or necessarily show the new resource and talent values.
 
 Local verification: npm ci; npm test (Node.js 20+).

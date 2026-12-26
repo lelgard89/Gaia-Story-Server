@@ -61,7 +61,7 @@ for(const [zone,m] of MAPS.entries()){
  p.move=0;p.vertical=0;const y=p.y;physicsStep(p,1/60);assert.equal(p.y,y);assert.equal(p.climb,0);
  p.vertical=-1;assert.ok(jump(p));assert.equal(p.climb,-1);
 }
-const rare=combat.enemies.filter(x=>x.rare);assert.equal(rare.length,9);assert.equal(combat.enemies.length,384);
+const rare=combat.enemies.filter(x=>x.rare);assert.equal(rare.length,9);assert.equal(combat.enemies.filter(e=>!e.dummy).length,384);
 assert.equal(new Set(rare.map(e=>e.name)).size,9);
 const caster=rare.find(e=>e.pattern==='caster');const target=add('castertest',1,30,caster.zone);target.x=caster.x-100;target.y=544;
 now+=10000;combat.tickEnemies(now,1/60);assert.equal(caster.state,'windup');assert.equal(caster.radius,155);

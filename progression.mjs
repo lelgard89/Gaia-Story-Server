@@ -4,7 +4,7 @@ import {nearTrainer,resetVertical,questAction,tutorialActive,freshAcademy} from 
 import {ZONES,LINKS,TUTORIAL_ZONE,isStarterZone} from './world.mjs';
 export {ZONES};
 export const WORLD_VERSION=5;
-export const SKILL_RULES_VERSION=2;
+export const SKILL_RULES_VERSION=3;
 export const RANK_LEVEL_STEP=4;
 export const WANDERER_UNLOCKS=[2,-1,4,-1,-1,-1];
 export const CLASS_UNLOCKS=[20,20,22,25];
@@ -21,7 +21,25 @@ export const TALENTS=[
  {name:'Vital Bloom',desc:'Maximum HP +16 per rank',stat:'hp',bonus:16,pre:5,lv:12},
  {name:'Guardian Spirit',desc:'Armor +4 per rank',stat:'armor',bonus:4,pre:6,lv:20}
 ];
-export const talentPoints=c=>Math.max(0,(c.origin==="v28"?Math.max(0,1+Math.floor((c.level-10)/4)):Math.floor(c.level/4))-(c.rpg?.talents||[]).reduce((n,v)=>n+v,0));
+// Two class-specific branches: root at Lv20 and a connected follow-up
+// at Lv28. Uses the same existing talent-point budget.
+const classNode=(name,stat,bonus,pre,lv,desc)=>({name,stat,bonus,pre,lv,desc});
+export const CLASS_TALENTS=[
+ [],
+ [classNode('Steelheart','armor',3,-1,20,'Armor +3 per rank'),classNode('Unbroken','hp',18,0,28,'Maximum HP +18 per rank'),classNode('Battle Rhythm','atk',4,-1,20,'Attack +4 per rank'),classNode('Overpower','crit',.02,2,28,'Critical chance +2 pp per rank')],
+ [classNode('Arcane Reservoir','mp',14,-1,20,'Maximum MP +14 per rank'),classNode('Star Channel','atk',5,0,28,'Attack +5 per rank'),classNode('Elemental Focus','crit',.025,-1,20,'Critical chance +2.5 pp per rank'),classNode('Mageguard','armor',3,2,28,'Armor +3 per rank')],
+ [classNode('True Aim','crit',.025,-1,20,'Critical chance +2.5 pp per rank'),classNode('Farshot','atk',5,0,28,'Attack +5 per rank'),classNode('Trail Walker','mp',12,-1,20,'Maximum Focus +12 per rank'),classNode('Wild Guard','hp',18,2,28,'Maximum HP +18 per rank')],
+ [classNode('Quick Hands','mp',12,-1,20,'Maximum Energy +12 per rank'),classNode('Shadow Edge','atk',5,0,28,'Attack +5 per rank'),classNode('Keen Blade','crit',.025,-1,20,'Critical chance +2.5 pp per rank'),classNode('Silent Guard','armor',3,2,28,'Armor +3 per rank')],
+ [classNode('Radiant Vessel','mp',14,-1,20,'Maximum MP +14 per rank'),classNode('Holy Bulwark','armor',4,0,28,'Armor +4 per rank'),classNode('Life Thread','hp',18,-1,20,'Maximum HP +18 per rank'),classNode('Dawnlight','atk',4,2,28,'Attack +4 per rank')]
+];
+// Resource pacing applies only to milestone-path permanent classes. It
+// deliberately preserves veteran legacy paths and every Wanderer.
+export const RESOURCE_PROFILES=[
+ {regen:7,basic:3,hurt:0}, {regen:5,basic:7,hurt:3}, {regen:9,basic:2,hurt:0},
+ {regen:6,basic:6,hurt:0}, {regen:10,basic:3,hurt:0}, {regen:8,basic:3,hurt:0}
+];
+export const resourceProfile=c=>RESOURCE_PROFILES[c.rpg?.skillTrack===1?c.job:0]||RESOURCE_PROFILES[0];
+export const talentPoints=c=>Math.max(0,(c.origin==="v28"?Math.max(0,1+Math.floor((c.level-10)/4)):Math.floor(c.level/4))-(c.rpg?.talents||[]).reduce((n,v)=>n+v,0)-(c.rpg?.classTalents||[]).reduce((n,v)=>n+v,0));
 const talentReady=(c,id)=>!!TALENTS[id]&&c.level>=TALENTS[id].lv&&(TALENTS[id].pre<0||c.rpg.talents[TALENTS[id].pre]>=1);
 export const advancementLevel=c=>(c.classPath==='v26'?[30,50]:[10,25])[c.rpg?.tier||0]??0;
 const weapons=[[0,1,2],[1,5],[2],[3],[4],[2,5]],starter=[0,24,6,12,18,6];
@@ -35,14 +53,14 @@ export function usable(c,id,slot=ITEMS[id]?.slot){
 }
 export function ensureProgress(c){
  if(c.rpg){
-  c.rpg.talents??=Array(TALENTS.length).fill(0);c.rpg.spec??=-1;c.rpg.specRanks??=[0,0,0];c.rpg.reinforce??=Array(12).fill(0);c.rpg.titleId??=0;
+  c.rpg.talents??=Array(TALENTS.length).fill(0);c.rpg.classTalents??=[0,0,0,0];c.rpg.spec??=-1;c.rpg.specRanks??=[0,0,0];c.rpg.reinforce??=Array(12).fill(0);c.rpg.titleId??=0;
   syncStarterSkills(c);return c.rpg;
  }
  const inventory=Array(ITEMS.length).fill(0),gear=Array(12).fill(-1);
  gear[3]=starter[c.job];gear[4]=45;
  if(c.origin==='v28'){inventory[80]=2;}
  else {inventory[30]=1;inventory[65]=1;inventory[75]=1;inventory[80]=5;inventory[82]=5;}
- c.rpg={inventory,gear,tier:0,ranks:c.job===0?[0,0,0,0,0,0]:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0),spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};
+ c.rpg={inventory,gear,tier:0,ranks:c.job===0?[0,0,0,0,0,0]:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0),classTalents:[0,0,0,0],spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};
  syncStarterSkills(c);return c.rpg;
 }
 // Idempotent migration: only the allowed Wanderer ranks survive. Their
@@ -96,6 +114,7 @@ export function derive(c){
  const rank=c.rpg.reinforce?.[slot]||0; if(slot===3)stats.atk+=rank*2;else {stats.armor+=rank;stats.hp+=rank*3;}
  }
  for(const [id,rank] of (c.rpg.talents||[]).entries()){const t=TALENTS[id];if(t)stats[t.stat]+=rank*t.bonus;}
+ for(const [id,rank] of (c.rpg.classTalents||[]).entries()){const t=CLASS_TALENTS[c.job]?.[id];if(t)stats[t.stat]+=rank*t.bonus;}
  for(const set of activeSets(c)){stats.armor+=set.id*2;stats.hp+=set.id*12;if(set.count>=5){stats.atk+=set.id*3;stats.mp+=set.id*8;}}
  if(signature(c))for(const [i,n] of SPECIALIZATIONS[c.rpg.spec].nodes.entries())if(n.stat!=='power')stats[n.stat]+=(c.rpg.specRanks[i]||0)*n.bonus;
  return stats;
@@ -113,7 +132,7 @@ export function skillRank(c,id){
 export function unlocked(c,id){return !!c.rpg&&skillRank(c,id)>0;}
 export const visibleGear=c=>c.rpg?c.rpg.gear.map((id,slot)=>usable(c,id,slot)?id:-1):Array(12).fill(-1);
 export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?[12,50,12,50][id-80]:25+d.lv*5+d.rarity*20;}
-export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','spec','specTrain','title','reinforce','cache','shortcut','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
+export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','resetSkills','resetTalents','resetSpec','spec','specTrain','title','reinforce','cache','shortcut','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
 export function addItem(c,id,amount=1){if(!c.rpg||!ITEMS[id])return false;const bag=c.rpg.inventory,cap=ITEMS[id].cat===0?99:999; if(bag[id]+amount>cap)return false;bag[id]+=amount;return true;}
 export function addReward(p,e,random){
  if(!p.c.rpg)return '';
@@ -127,7 +146,7 @@ export function addReward(p,e,random){
 }
 export function rpgFrame(p){
  const c=p.c,r=c.rpg;if(!r)return null;syncStarterSkills(c);
- return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),skillRulesVersion:SKILL_RULES_VERSION,skillUnlockLevels:skillUnlockLevels(c),skillCaps:Array.from({length:6},(_,i)=>rankCap(c,i)),skillNextLevels:Array.from({length:7},(_,i)=>nextRankLevel(c,i)),rankLevelStep:RANK_LEVEL_STEP,talents:r.talents,talentPoints:talentPoints(c),talentStart:c.origin==="v28"?10:4,spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
+ return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),skillRulesVersion:SKILL_RULES_VERSION,skillUnlockLevels:skillUnlockLevels(c),skillCaps:Array.from({length:6},(_,i)=>rankCap(c,i)),skillNextLevels:Array.from({length:7},(_,i)=>nextRankLevel(c,i)),rankLevelStep:RANK_LEVEL_STEP,talents:r.talents,classTalents:r.classTalents??[0,0,0,0],resourceProfile:resourceProfile(c),talentPoints:talentPoints(c),talentStart:c.origin==="v28"?10:4,spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
 }
 export function portalList(zone){
  const z=ZONES[zone],a=[];
@@ -172,9 +191,36 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   r.ranks[id]++;questAction(p,"train");return commit('Skill trained to rank '+r.ranks[id]);
  }
  if(action==='talent'){
+  if(id>=TALENTS.length){
+   const idx=id-TALENTS.length,t=CLASS_TALENTS[c.job]?.[idx];
+   if(!t||c.job===0||tutorialActive(c)||c.level<t.lv||(t.pre>=0&&r.classTalents[t.pre]<1))return reject('Meet the class talent level and prerequisite.');
+   if(r.classTalents[idx]>=3||talentPoints(c)<=0)return reject('No talent points or maximum rank.');
+   r.classTalents[idx]++;return commit('Class talent learned: '+t.name+' rank '+r.classTalents[idx]);
+  }
   if(!talentReady(c,id))return reject('Reach the required level and train the previous talent.');
   if(r.talents[id]>=3||talentPoints(c)<=0)return reject('No talent points or maximum rank.');
   r.talents[id]++;return commit('Talent learned: '+TALENTS[id].name+' rank '+r.talents[id]);
+ }
+ if(['resetSkills','resetTalents','resetSpec'].includes(action)){
+  if(id!==0||tutorialActive(c)||!nearTrainer(p)||now-(p.lastCombatAt||0)<5000)return reject('Visit Kael out of combat after graduation to reset points.');
+  if(action==='resetSkills'){
+   // Refund only if every existing rank can be earned again at this level.
+   // A grandfathered rank must never be permanently lost on reset.
+   const levels=skillUnlockLevels(c);
+   for(let i=0;i<6;i++)if(r.ranks[i]>1&&r.ranks[i]>clamp(1+Math.floor((ruleLevel(c)-levels[i])/RANK_LEVEL_STEP),1,5))return reject('Legacy ranks protected. Gain the required rank levels before resetting skills.');
+   const refunded=r.ranks.reduce((n,v)=>n+Math.max(0,v-1),0);
+   if(!refunded)return reject('No skill points invested.');
+   r.ranks=r.ranks.map(v=>v>0?1:0);return commit('Returned '+refunded+' skill points.');
+  }
+  if(action==='resetTalents'){
+   const refunded=r.talents.reduce((n,v)=>n+v,0)+r.classTalents.reduce((n,v)=>n+v,0);
+   if(!refunded)return reject('No talent points invested.');
+   r.talents.fill(0);r.classTalents.fill(0);return commit('Returned '+refunded+' talent points.');
+  }
+  if(!signature(c))return reject('Choose a specialization first.');
+  const refunded=r.specRanks.reduce((n,v)=>n+v,0);
+  if(!refunded)return reject('No specialization points invested.');
+  r.specRanks.fill(0);return commit('Returned '+refunded+' specialization points. Your specialization stays selected.');
  }
  if(action==='spec'){
   if(c.job===0||c.level<30||tutorialActive(c)||!nearTrainer(p))return reject('Reach level 30 and visit Kael in Lumenbrook.');

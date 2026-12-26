@@ -10,7 +10,7 @@ async function stop(){if(ws){ws.terminate();ws=null;}if(srv){const done=new Prom
 async function post(route,b,token=''){const x=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({protocol:1,...b})});return {status:x.status,...await x.json()};}
 const version={worldVersion:5,explorationVersion:5};
 try{
- await start();const h=await(await fetch(base+'/health')).json();assert.equal(h.regions,16);assert.equal(h.release,'0.0.36');assert.equal(h.skillRulesVersion,2);
+ await start();const h=await(await fetch(base+'/health')).json();assert.equal(h.regions,16);assert.equal(h.release,'0.0.37');assert.equal(h.skillRulesVersion,3);
  const a=await post('/login',{user:'student',password:pw});assert.ok(a.ok);
  assert.equal((await post('/join',{slot:0,worldVersion:4,explorationVersion:4},a.token)).status,409);
  const before=await post('/join',{slot:0,...version},a.token);assert.equal(before.zone,11);assert.equal(before.exploration.academyStage,1);

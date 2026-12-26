@@ -9,7 +9,7 @@ function hero(name,job,level,extra={}){
 }
 let now=100000;const act=(p,action,id)=>combat.apply(p,{rpg:{action,id}},now+=1000);
 const novice=hero('New',0,1);const c=novice.c;
-assert.deepEqual(c.rpg.ranks,[0,0,0,0,0,0]);assert.deepEqual(rpgFrame(novice).skillUnlockLevels,[2,-1,4,-1,-1,-1,-1]);assert.equal(SKILL_RULES_VERSION,2);
+assert.deepEqual(c.rpg.ranks,[0,0,0,0,0,0]);assert.deepEqual(rpgFrame(novice).skillUnlockLevels,[2,-1,4,-1,-1,-1,-1]);assert.equal(SKILL_RULES_VERSION,3);
 c.level=2;syncStarterSkills(c);assert.equal(skillRank(c,0),1);assert.equal(rankCap(c,0),1);act(novice,'train',0);assert.equal(skillRank(c,0),1);assert.equal(unlocked(c,2),false);
 c.level=4;syncStarterSkills(c);assert.deepEqual(c.rpg.ranks,[1,0,1,0,0,0]);
 for(const id of [1,3,4,5,6]){

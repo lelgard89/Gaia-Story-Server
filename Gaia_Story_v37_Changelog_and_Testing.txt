@@ -1,0 +1,113 @@
+GAIA STORY ALPHA v0.0.37 — SKILLS & PROGRESSION 3.0
+==================================================
+Complete native GameMaker project and matching multiplayer server
+based on the working Alpha v0.0.36.
+
+INSTALL — BOTH FILES SHOULD BE UPDATED
+1. Back up Railway world.json; keep the persistent volume, service,
+   domain and environment variables. Do not reset your world.
+2. Extract the server ZIP over the existing deployed server source.
+   Commit those files together and allow Railway to redeploy.
+3. Check /health: release 0.0.37, skillRulesVersion 3.
+4. Import the YYZ as a separate GameMaker project and launch.
+   Use the existing realm URL and account.
+
+1. SKILL SYSTEM 3.0
+- Suggested next ability, clear eligibility and upgrade previews.
+- Choose a learned class ability in K > Abilities and assign via
+  number keys 1–6; restore default bindings. Wanderer remains basic,
+  and the signature stays on key 7.
+- New original ability and signature glyphs for each class.
+- Free skill-point reset with a two-click confirmation near mentor
+  Kael after academy graduation, outside recent combat. Keep all
+  unlocked rank-1 skills and refund trained ranks. A grandfathered
+  rank above its modern cap prevents reset rather than losing it.
+
+2. CLASS IDENTITY
+- New talents and casting presentation for Warrior, Mage, Ranger,
+  Rogue and Cleric. Each class has distinct resource behavior on
+  the milestone path: regen per second / gain per basic attack:
+  Warrior 5/7 (+3 when hurt), Mage 9/2, Ranger 6/6, Rogue 10/3,
+  Cleric 8/3. Wanderer and veteran paths remain 7/3.
+- Class-path preview and stat overview explain resource behavior.
+- Reuses existing animation frames with distinct timing, cast
+  effects and existing audio; no replacement art or recorded audio.
+
+3. CHARACTER PROGRESSION
+- New level-up summary, skill unlock and next-rank notifications.
+  Only confirmed changes trigger notices, without replay on login.
+- Existing level-up sound, short level-up aura, live XP/points.
+- Journey recommends an appropriate zone and upcoming compatible
+  weapon. Recommendations are guidance, not grants.
+- After graduating, modern Wanderers at levels 5–14 receive a
+  1.50x early-level XP multiplier for monster kills within five
+  levels; levels 15–19 receive 1.40x (previously 1.25x).
+  All other existing rewards and level thresholds are unchanged.
+
+4. TALENT TREE
+- K > Talent tree: General and Class subviews, four new connected
+  nodes per permanent class (20 in total), max rank 3, level 20/28
+  gates, prerequisites, current/next stats and shared existing TP.
+  Warrior: Steelheart, Unbroken, Battle Rhythm, Overpower.
+  Mage: Arcane Reservoir, Star Channel, Elemental Focus, Mageguard.
+  Ranger: True Aim, Farshot, Trail Walker, Wild Guard.
+  Rogue: Quick Hands, Shadow Edge, Keen Blade, Silent Guard.
+  Cleric: Radiant Vessel, Holy Bulwark, Life Thread, Dawnlight.
+- Local draft preview and suggested builds, with point-budget and
+  prerequisite previews. Drafts never consume live points; leave
+  preview mode and train a node to make an actual investment.
+- General/class talents and specialization investments can be
+  refunded at Kael using separate confirmed reset actions.
+  Actual class and specialization choices remain permanent.
+- Specialization displays connections and cumulative bonuses.
+  Existing 15 specializations and their signatures unchanged.
+
+5. COMBAT FEEDBACK
+- Direction/reach-based basic-attack target suggestion, enemy
+  health and difficulty feedback, variation in floating damage
+  placement, class-specific cast timing/visual cues.
+- Timed ward/power/slow/poison indicators reflect server snapshots.
+- Target outline is only visual guidance, not auto-lock or an
+  alternate server targeting rule.
+
+6. BEGINNER EXPERIENCE
+- Safe stationary practice targets in the academy combat lesson
+  and Lumenbrook Village. Practice three basic strikes and one
+  learned offensive ability. Progress is session-only.
+- Practice targets cannot grant XP, gold, loot or mandatory
+  academy monster/skill quest credit; no hostility or HP loss.
+- Updated five-page Wanderer field guide (H) and journey guidance.
+- Fresh Wanderer, class selection at level 20, academy stage
+  gates, maps, movement/climbing, nameplates, titles, inventory,
+  quest journal, admin and multiplayer features retained.
+
+COMPATIBILITY AND TESTING
+- No manual save migration. Newly added class talent ranks default
+  to zero. Existing points, levels, gear, quests, skills and chosen
+  classes/specializations retained. Existing legacy rules respected.
+- Existing rank caps, skill costs, cooldowns, skill/talent/spec
+  point budgets, level cap, XP thresholds and progression milestones
+  are unchanged. New talent bonuses and resource profiles are
+  initial balancing values, subject to actual playtest feedback.
+- Node server tests: full prior suite plus v37 authoritative talent,
+  resource, reset, XP, status and practice target tests.
+- Client: 36 simulated GML regression checks and 3 display checks,
+  including render-command validation, bindings, build previews,
+  resource/skill text, progression notifications and old features.
+- Native GameMaker compilation, in-engine visual and sound playback,
+  and Railway deployment were not performed in this environment.
+
+RECOMMENDED PLAYTEST
+[ ] Import YYZ without compiler errors and log in after server update.
+[ ] Old character still has their prior level, equipment and skills.
+[ ] New Wanderer starts without class skills and can finish academy.
+[ ] Academy target reacts but never completes the required creature kill.
+[ ] Use H field guide and K Journey; verify next zone and weapon.
+[ ] Level 20 class choose through Kael; compare resource and spell feel.
+[ ] Preview each tree, clear draft, train a node and reject locked nodes.
+[ ] Train rank 1 prerequisite; level 28 connected node becomes eligible.
+[ ] Reset near Kael, verify refunds; try outside range and in combat.
+[ ] Verify no free skill ranks lost or alternate class granted.
+[ ] Verify level-up audio once, visual attack cues, timer chips.
+[ ] Verify two clients, log out/in; confirm saved talents and inventory.
+[ ] Check full-screen/menu readability, ladder/rope and names/titles.
