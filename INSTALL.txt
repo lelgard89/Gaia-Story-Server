@@ -1,6 +1,6 @@
-GAIA STORY MULTIPLAYER SERVER v0.0.37 — INSTALLATION
+GAIA STORY MULTIPLAYER SERVER v0.0.38 — INSTALLATION
 ==================================================
-Use together with the Alpha v0.0.37 GameMaker YYZ.
+Use together with the Alpha v0.0.38 GameMaker YYZ.
 
 1. Back up your existing Railway persistent world.json, and keep all
    existing environment variables, deployment configuration, Railway
@@ -10,7 +10,7 @@ Use together with the Alpha v0.0.37 GameMaker YYZ.
    The ZIP contains server source, tests and documentation only. Do not
    upload account databases, credentials or node_modules.
 3. Let Railway redeploy the existing service (npm start / node server.mjs).
-4. Check /health: release 0.0.37, skillRulesVersion 3,
+4. Check /health: release 0.0.38, polishVersion 1, skillRulesVersion 3,
    combatVersion 2, worldVersion 5, explorationVersion 5, network 3.
 5. Import the new YYZ as a separate project in GameMaker and launch.
    Use your existing realm URL and login. Test a current character and
@@ -18,18 +18,13 @@ Use together with the Alpha v0.0.37 GameMaker YYZ.
 
 SAVE COMPATIBILITY
 No manual schema migration, database reset or new environment variable.
-Existing characters retain XP, levels, class, specialization, learned
-ranks, general talents, equipment, quests, and existing legacy paths.
-Four additional class talent ranks start at zero on existing saves.
-New class talents consume the existing talent-point budget.
-Resource changes apply to the milestone-track permanent classes only.
-Wanderer and veteran legacy resource regeneration remain unchanged.
-Appropriately leveled monster kills reward more XP for modern graduated
-Wanderers from level 5 to 19. Level thresholds are unchanged.
-Point resets are optional, free, require Kael after graduation, and
-are blocked during recent combat. They do not change your class or
-specialization. Grandfathered ranks above a modern cap cannot be reset.
-Old clients retain existing protocol features but do not expose new
-v37 features or necessarily show the new resource and talent values.
+Existing characters retain XP, levels, class, specialization, ranks,
+talents, items, equipment, quests, titles and legacy paths. No changed
+item IDs or collision geometry. Modern graduated loot now prefers
+appropriate usable item tiers and unowned upgrades; the Academy and
+legacy loot paths remain unchanged. Server combat windup duration is
+now sent to the client, and attack warnings cannot retarget mid-windup.
+Prior v37 clients remain protocol-compatible, but import the v38 YYZ
+to see the new presentation, upgrade hints and audio controls.
 
 Local verification: npm ci; npm test (Node.js 20+).

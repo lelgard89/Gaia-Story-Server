@@ -134,13 +134,34 @@ export const visibleGear=c=>c.rpg?c.rpg.gear.map((id,slot)=>usable(c,id,slot)?id
 export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?[12,50,12,50][id-80]:25+d.lv*5+d.rarity*20;}
 export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','resetSkills','resetTalents','resetSpec','spec','specTrain','title','reinforce','cache','shortcut','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
 export function addItem(c,id,amount=1){if(!c.rpg||!ITEMS[id])return false;const bag=c.rpg.inventory,cap=ITEMS[id].cat===0?99:999; if(bag[id]+amount>cap)return false;bag[id]+=amount;return true;}
+// Preserve economy probabilities and item IDs; modern graduated characters
+// receive gear matched to the lower of their level and the monster tier.
+export function rewardCandidates(c,e,rarity=-1){
+ const cap=Math.min(200,c.level,Math.max(1,e.level+5));
+ const choices=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&d.lv<=cap&&usable(c,i)&&c.rpg.inventory[i]<99&&(rarity<0||d.rarity===rarity));
+ if(!choices.length)return [];
+ const highest=Math.max(...choices.map(({d})=>d.lv));
+ return choices.map(({d,i})=>{
+  const equipped=c.rpg.gear[d.slot],old=ITEMS[equipped],upgrade=!old||d.lv>old.lv||(d.slot===9&&c.rpg.gear[11]<0);
+  const owned=c.rpg.inventory[i]>0||c.rpg.gear.includes(i);
+  return {d,i,weight:(d.lv===highest?6:1)*(upgrade?3:1)*(owned?1:2)};
+ });
+}
+export function weightedReward(choices,random){
+ const total=choices.reduce((n,o)=>n+o.weight,0);if(!total)return null;
+ let u=Math.max(0,Math.min(.999999999,random()))*total;
+ for(const o of choices){u-=o.weight;if(u<0)return o;}
+ return choices.at(-1);
+}
+export const modernLoot=c=>c.origin==='v28'&&!freshAcademy(c);
 export function addReward(p,e,random){
  if(!p.c.rpg)return '';
  const c=p.c,roll=random();let id=-1;
  if(roll<.3){
   const levelCap=Math.min(200,Math.max(c.level,e.level));
   const eligible=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&d.lv<=levelCap&&usable({...c,level:levelCap},i));
-  if(eligible.length)id=eligible[Math.min(eligible.length-1,Math.floor(random()*eligible.length))].i;
+  if(modernLoot(c)){const pick=weightedReward(rewardCandidates(c,e),random);if(pick)id=pick.i;}
+  else if(eligible.length)id=eligible[Math.min(eligible.length-1,Math.floor(random()*eligible.length))].i;
  }else if(roll<.55)id=random()<.5?80:82;
  return id>=0&&addItem(c,id)?ITEMS[id].label:'';
 }

@@ -93,17 +93,20 @@ async function body(req){
 }
 const validArray=(v,limits)=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=limits[i]);
 function health(){
- return {ok:true,release:'0.0.37',skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
+ return {ok:true,release:'0.0.38',polishVersion:1,skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
   population:players.size,capacity:LIMIT,connections:peers.size,maintenance:maintenance||closing,
   maintenanceMessage:maintenance||closing?(closing?'Realm restarting. Please reconnect shortly.':MAINTENANCE_MESSAGE):'',uptimeSeconds:Math.floor(process.uptime())};
 }
-function snapshot(user){
- const now=Date.now(),self=players.get(user),zone=zoneOf(self),map=ZONES[zone];
- return {ok:true,protocol:PROTOCOL,network:NETWORK,tickRate:TICK_HZ,serverTime:now,worldVersion:WORLD_VERSION,explorationVersion:self?.explore?EXPLORE_VERSION:0,exploration:self?explorationFrame(self):null,zone,zoneName:map.name,zoneWidth:self?widthOf(self):map.width,portals:self?.expanded?portalList(zone):[],rpg:self?rpgFrame(self):null,
-  self:user,players:[...players.values()].filter(p=>zoneOf(p)===zone).map(p=>({id:p.user,...envelope(p.c,db.accounts[p.user]),
+function rosterFrame(p,now){
+ return {id:p.user,...envelope(p.c,db.accounts[p.user]),
    x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,dir:p.dir,moving:p.move!==0&&!(p.climb>=0&&p.vertical),move:p.climb>=0&&p.vertical?0:p.move,
    vy:Math.round(p.vy*10)/10,ack:p.lastSeq,motionRev:p.motionRev,foot:p.foot??0,climb:p.climb??-1,vertical:p.vertical||0,grounded:(p.explore?p.foot>=0:p.y>=GROUND&&p.vy===0),
-   ...combatSystem.playerFrame(p,now)})),
+   ...combatSystem.playerFrame(p,now)};
+}
+function snapshot(user,shared=null){
+ const now=shared?.now??Date.now(),self=players.get(user),zone=zoneOf(self),map=ZONES[zone];
+ return {ok:true,protocol:PROTOCOL,network:NETWORK,tickRate:TICK_HZ,serverTime:now,worldVersion:WORLD_VERSION,explorationVersion:self?.explore?EXPLORE_VERSION:0,exploration:self?explorationFrame(self):null,zone,zoneName:map.name,zoneWidth:self?widthOf(self):map.width,portals:self?.expanded?portalList(zone):[],rpg:self?rpgFrame(self):null,
+  self:user,players:shared?shared.rosters[zone].map(p=>({...p})):[...players.values()].filter(p=>zoneOf(p)===zone).map(p=>rosterFrame(p,now)),
   ...combatSystem.snapshot(user,now),
   chat:chats.filter(c=>c.zone===zone||c.zone===-1).slice(-12),population:players.size,capacity:LIMIT};
 }
@@ -244,10 +247,10 @@ server.requestTimeout=10000;server.headersTimeout=5000;server.maxConnections=128
 // Standard RFC 6455 WebSocket implementation via the pinned ws dependency.
 // Railway public HTTPS terminates TLS; upgrade traffic uses the same service/port.
 const wss=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:false});
-function sendSnapshot(ws,welcome=false,resumed=false){
+function sendSnapshot(ws,welcome=false,resumed=false,shared=null){
  if(ws.readyState!==WebSocket.OPEN)return;
  if(ws.bufferedAmount>96*1024){if(ws.bufferedAmount>256*1024)ws.terminate();return;}
- const s=snapshot(ws.user),known=new Map();
+ const s=snapshot(ws.user,shared),known=new Map();
  // Stream changing state only; initial appearance or a changed avatar is sent in full.
  for(const p of s.players){
   const sig=JSON.stringify([p.name,p.job,p.look,p.extra,p.gear]);known.set(p.id,sig);
@@ -327,7 +330,9 @@ setInterval(()=>{
 },16).unref();
 setInterval(()=>{
  if(closing)return;
- for(const ws of peers.values())sendSnapshot(ws);
+ const shared={now:Date.now(),rosters:ZONES.map(()=>[])};
+ for(const p of players.values())shared.rosters[zoneOf(p)].push(rosterFrame(p,shared.now));
+ for(const ws of peers.values())sendSnapshot(ws,false,false,shared);
 },1000/SNAPSHOT_HZ).unref();
 setInterval(()=>{
  if(closing)return;
@@ -341,7 +346,7 @@ setInterval(()=>{
  for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue;}ws.alive=false;try{ws.ping();}catch{ws.terminate();}}
 },10000).unref();
 setInterval(()=>console.log('Gaia realm:',JSON.stringify({population:players.size,connections:peers.size,capacity:LIMIT,uptimeSeconds:Math.floor(process.uptime())})),60000).unref();
-server.listen(PORT,HOST,()=>console.log('Gaia Online Alpha v0.0.37 Combat & Progression (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
+server.listen(PORT,HOST,()=>console.log('Gaia Online Alpha v0.0.38 Gameplay Polish (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
 function shutdown(){
  if(closing)return;closing=true;checkpointAll();if(dirty)save();
  for(const ws of wss.clients){sendWS(ws,{type:'maintenance',message:'Realm restarting. Please reconnect shortly.'});try{ws.close(1012,'Realm restarting');}catch{ws.terminate();}}

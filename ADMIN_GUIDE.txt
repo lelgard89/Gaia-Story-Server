@@ -1,6 +1,6 @@
 GAIA STORY — PRIVATE REALM ADMINISTRATION
 =========================================
-1. Deploy the current v37 server to the existing Railway service.
+1. Deploy the current v38 server to the existing Railway service.
 2. In Railway, open the server service > Variables. Add GAIA_ADMIN_KEY
    with a new, randomly generated high-entropy secret at least 32
    characters long (40+ recommended). A password manager or

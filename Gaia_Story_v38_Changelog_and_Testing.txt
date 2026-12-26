@@ -1,0 +1,137 @@
+GAIA STORY ALPHA v0.0.38 — GAMEPLAY POLISH 3.0
+================================================
+Complete GameMaker YYZ and matching multiplayer server update.
+Built from the verified working Alpha v0.0.37 project.
+
+INSTALL
+1. Back up the persistent Railway world.json database and preserve
+   the existing service, domain, environment variables and volume.
+2. Extract the server ZIP into your existing deployed source repo.
+   Commit all matching files together and allow Railway to redeploy.
+3. Verify /health: release 0.0.38, polishVersion 1,
+   skillRulesVersion 3, combatVersion 2, worldVersion 5,
+   explorationVersion 5, network 3.
+4. Import the new YYZ as a separate project in GameMaker.
+   Sign in with your existing realm URL and account.
+
+1. EQUIPMENT & ITEMIZATION 2.0
+- Existing item IDs, gear statistics, requirements, inventory and set
+  bonuses remain intact. No new item IDs, currencies or tiers.
+- Modern graduated characters receive weighted gear drops appropriate
+  for both player and monster level. Required item level is capped by
+  player level and monster level +5. Prefer the highest eligible tier,
+  potential upgrades and unowned gear; full stacks excluded.
+- Rare/boss bonus loot favors eligible uncommon-or-better equipment
+  and falls back to appropriate common gear when needed.
+- Existing regular loot roll odds, gold, XP and level thresholds are
+  retained. Academy monster rewards and legacy loot path unchanged.
+- Inventory shows green plus markers for actual positive-only net stat
+  upgrades (including set/reinforcement effects). Hover row adds
+  upgrade guidance; stat comparison and try-on preserved.
+- Gear-change cache avoids recalculating markers every render frame.
+- Confirmed equipment changes play a new fastening/click cue.
+
+2. COMBAT QUALITY 3.0
+- One-shot basic attack buffer accepts input within the last 150 ms
+  of local recovery. No hold-to-auto-attack, early server commands
+  or automatic repeats. Movement and skill cooldowns unchanged.
+- Monsters expose server-authored windup time and duration. The
+  warning meter fills to the attack and uses the original boss/normal
+  area marker; moving out of danger does not transfer damage to
+  another nearby player. Attacks cannot retarget mid-warning.
+- Subtle enemy hit recoil is visual only; hit coordinates unchanged.
+- Original damage/crit effects, spell timing, skills and class talents
+  retained. Enemy spawn positions, damage, HP, skill costs and healing
+  formulae are deliberately unchanged for this first balancing pass.
+
+3. WORLD & ENVIRONMENT 3.0
+- New world-space vegetation, planters, crystal details and regional
+  color accents; mushroom silhouettes for Mushroom Hollow and rock
+  silhouettes replacing inappropriate houses in Ancient Ruins.
+- Original backgrounds, art, portals and collision geometry retained.
+  No platform, ladder, rope, NPC, encounter or quest coordinate edits.
+- Quiet map focus, low graphics and reduced motion still supported;
+  additional details disabled in low graphics or reduced motion.
+- No new zones or replacement tilesets. This is a visual detail pass.
+
+4. UI & INTERFACE 4.0
+- Cohesive deep blue/teal panel palette, clearer selected and enabled
+  buttons, stronger contrast, brighter header line and refined cards.
+- All original click targets and layouts retained, including existing
+  native-resolution UI and scalable fonts.
+- Inventory upgrade indicators, distinct quest turn-in state,
+  actual class and earned title in online character selection.
+- Settings include independent ambience volume on title and gameplay
+  screens without replacing music/effects/master controls.
+- No exact recreation of another game's interface.
+
+5. QUEST EXPERIENCE 3.0
+- Journal orders tracked, ready-to-turn-in, local active, remote
+  active, and local available quests ahead of finished/locked quests.
+- Automatic tracking prefers local ready-to-turn-in quests.
+- Completion state displays Turn in and the actual giver name; tracker
+  identifies the return NPC or region.
+- Confirmed objective completion and quest turn-in produce a chime and
+  short progress notice. Comparing snapshots avoids replay on join.
+- All original quest text, reward amounts, state and academy gates
+  remain. No new quests or reward tables.
+
+6. CHARACTER PRESENTATION 3.0
+- Cleaner title/class/name presentation in character selection.
+- Nameplate contrast and borders improved, self/GM distinctions and
+  non-overlap logic unchanged.
+- Soft layered ground shadows, existing equipped weapon visuals and
+  class casting animation timing retained. No replacement animation
+  frames or character sprite sheets.
+
+7. MULTIPLAYER STABILITY 2.0
+- Each periodic WebSocket broadcast constructs the region's roster
+  once, with isolated per-client copies for compact field suppression.
+- Adaptive, bounded remote interpolation window improves resilience
+  to uneven arrival without extrapolating unacknowledged positions.
+- Existing movement authority, 60 Hz simulation, 15 Hz snapshots,
+  compact packets, account management and private loot retained.
+- Same save schema and protocol; no manual migration or reset.
+- Server regression covers account creation, reconnection, persistence,
+  admin rights, concurrent clients, duplicate login and reward safety.
+  No production Railway deployment or large-scale load test.
+
+8. AUDIO & ATMOSPHERE 2.0
+- Three newly generated original short instrumental music loops
+  for village, woodland and depths; grouped across existing 16 maps.
+  Title theme and all original soundtrack assets retained.
+- Three generated ambience beds, normalized from quiet originals and
+  edited into crossfaded loops (roughly 4–7 sec). Music loops ~14.5 sec.
+- New generated pickup, equip and quest completion cues.
+- Terrain-specific footsteps use existing footstep sound with
+  distinct pitch/gain. Only while grounded and moving, rate limited.
+- Audio transition tails fade and stop; master/mute and independent
+  ambience gain honored; settings persist in gaia_audio.ini.
+- All nine media assets decoded and verified for duration, level and
+  boundary discontinuity; no native playback or subjective listening
+  audit available in this environment.
+
+TESTING
+43 server PASS checks (full existing suite plus 432 reward-filter
+combinations and telegraph target locking/evasion tests).
+43 client-side simulated GML PASS checks (full v37 regression plus
+equipment cache, quest/equip feedback, attack buffer, timer display,
+regional soundscape controls, footsteps and bounded regional detail).
+3 display checks (native 16:9 render fit, text, title targets/settings).
+All registered audio assets decode and project archive integrity checked.
+Native GameMaker compilation and live visual/audio playtesting remain
+required; no claim of in-engine or Railway testing.
+
+PLAYTEST CHECKLIST
+[ ] Back up world and deploy server, verify /health.
+[ ] Import new YYZ and run; confirm current character/gear and fresh Wanderer.
+[ ] Compare inventory upgrade plus with total stat comparison.
+[ ] Fight appropriate and low-level enemies; check usable-tier loot.
+[ ] Attack just before ready; ensure a single buffered hit.
+[ ] Evade monster warning; two players verify no mid-warning retarget.
+[ ] Turn in a quest; verify state, guidance, completion feedback and rewards.
+[ ] Enter a village, woodland, and depths; compare music and ambience.
+[ ] Change ambience independently, mute all, relog and restart.
+[ ] Check mushroom and ruins visuals, quiet-map/reduced motion, ladders.
+[ ] Test character select, nameplates, staff, multiplayer login, reconnect.
+[ ] Verify old skills, all talent/signature selections and trainer resets.

@@ -2,7 +2,7 @@
 import {signature} from './mastery.mjs';
 import {MAPS,BOSSES,initExplore,resetVertical,killProgress,applyExplore,respawnPoint,questAction,freshAcademy} from './exploration.mjs';
 import {ITEMS} from './catalog.mjs';
-import {ZONES,zoneOf,derive,ensureProgress,skillRank,unlocked,addReward,addItem,usable,applyRpg,validCommand,syncStarterSkills,resourceProfile} from './progression.mjs';
+import {ZONES,zoneOf,derive,ensureProgress,skillRank,unlocked,addReward,addItem,usable,applyRpg,validCommand,syncStarterSkills,resourceProfile,rewardCandidates,weightedReward,modernLoot} from './progression.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const skill=(name,cost,cd,power,range,kind,desc,extra={})=>({name,cost,cd,power,range,kind,desc,...extra});
 // Keep the original class order and ability names used by the client.
@@ -168,7 +168,9 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    let item=addReward(p,e,random);
    if((e.boss||e.rare)&&p.c.rpg){
     const rare=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&(e.boss?d.rarity===2:d.rarity>=1&&d.rarity<=Math.max(1,Math.floor(p.c.level/20)))&&usable({...p.c,level:e.boss?Math.max(25,p.c.level):p.c.level},i));
-    const prize=rare[Math.min(rare.length-1,Math.floor(random()*rare.length))];
+    const pool=modernLoot(p.c)?rewardCandidates(p.c,e):null;
+    const quality=pool?.filter(({d})=>d.rarity>=1);
+    const prize=pool?weightedReward(quality.length?quality:pool,random):rare[Math.min(rare.length-1,Math.floor(random()*rare.length))];
     if(prize&&addItem(p.c,prize.i)){event('pickup',p.x,p.y,1,{owner:key(p),text:prize.d.label});}
    }
    if(item)event('pickup',p.x,p.y,1,{owner:key(p),text:item});checkpoint(p);
@@ -182,7 +184,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   const raw=Math.max(1,Math.round((base+(p.stats?.atk||0)*.55)*scale*(p.buffUntil>now?1.25:1)*(crit?1.5:1)));
   if(e.dummy){e.hitUntil=now+180;p.lastCombatAt=now;event(crit?'crit':'hit',e.x,e.y-38,raw,{actor:p.user,enemy:e.id,practice:true});return raw;}
   const amount=Math.min(e.hp,raw);
-  e.hp-=amount;e.hitUntil=now+180;if(e.target!==key(p)&&(!e.boss||!e.target)){e.windupUntil=0;e.target=key(p);}p.lastCombatAt=now;
+  e.hp-=amount;e.hitUntil=now+180;if(e.windupUntil===0&&e.target!==key(p)&&(!e.boss||!e.target)){e.windupUntil=0;e.target=key(p);}p.lastCombatAt=now;
   const k=key(p),old=e.ledger.get(k);
   e.ledger.set(k,{user:p.user,slot:p.slot,damage:(old?.damage||0)+amount,at:now});
   event(crit?'crit':'hit',e.x,e.y-38,amount,{actor:p.user,enemy:e.id});
@@ -296,6 +298,16 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    if(e.hp<=0)continue;
    const near=playersByZone[e.zone].filter(p=>alive(p)&&(!e.exploreOnly||p.explore)&&Math.abs(p.x-e.home)<=(e.boss?400:340)&&Math.abs(p.y-e.y)<110);
    let p=near.find(q=>key(q)===e.target);
+   if(e.windupUntil>0){
+    // Finish this attack's warning at its original position, even when
+    // the target evades. Never retarget a different player mid-warning.
+    if(now<e.windupUntil){e.state='windup';continue;}
+    const victim=p;
+    e.windupUntil=0;e.state='attack';e.attackAt=now+(e.boss?(e.hp<e.maxhp*.5?1100:1800):e.pattern==="caster"?1500:e.pattern==="bulwark"?1350:1050);e.strikeUntil=now+180;
+    if(e.boss){for(const q of near)if(Math.abs(q.x-e.x)<=e.radius&&Math.abs(q.y-e.y)<65)damagePlayer(q,e.damage,now,e);}
+    else if(victim&&Math.abs(victim.x-e.x)<=(e.radius||68)&&Math.abs(victim.y-e.y)<70)damagePlayer(victim,e.damage,now,e);
+    event('monsterAttack',e.x,e.y,0,{enemy:e.id,dir:e.dir});continue;
+   }
    if(!p)p=near.filter(q=>Math.abs(q.x-e.x)<=e.aggro).sort((a,b)=>Math.abs(a.x-e.x)-Math.abs(b.x-e.x))[0];
    if(!p&&e.regional&&e.ledger.size===0&&(e.state==='idle'||e.state==='patrol')){
     e.state='patrol';if(e.x>=e.home+45)e.dir=-1;if(e.x<=e.home-45)e.dir=1;e.x+=e.dir*e.speed*.28*dt;continue;
@@ -306,18 +318,10 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    }
    if(e.target!==key(p)){e.windupUntil=0;e.target=key(p);}
    const dx=p.x-e.x;if(Math.abs(dx)>3)e.dir=Math.sign(dx);
-   if(e.windupUntil>0){
-    if(now<e.windupUntil){e.state='windup';continue;}
-    e.windupUntil=0;e.state='attack';e.attackAt=now+(e.boss?(e.hp<e.maxhp*.5?1100:1800):e.pattern==="caster"?1500:e.pattern==="bulwark"?1350:1050);e.strikeUntil=now+180;
-    if(e.boss){
-     for(const q of near)if(Math.abs(q.x-e.x)<=e.radius&&Math.abs(q.y-e.y)<65)damagePlayer(q,e.damage,now,e);
-    }else if(Math.abs(p.x-e.x)<=(e.radius||68)&&Math.abs(p.y-e.y)<70)damagePlayer(p,e.damage,now,e);
-    event('monsterAttack',e.x,e.y,0,{enemy:e.id,dir:e.dir});continue;
-   }
    if(now<e.strikeUntil){e.state='attack';continue;}
    if(Math.abs(dx)<=(e.boss?100:e.pattern==="caster"?120:e.pattern==="lunger"?65:50)){
     e.state='idle';
-    if(now>=e.attackAt&&Math.abs(p.y-e.y)<70){e.radius=e.boss?(e.hp<e.maxhp*.5?150:115):e.pattern==="caster"?155:e.pattern==="lunger"?95:e.pattern==="bulwark"?85:68;e.windupUntil=now+(e.boss?850:e.pattern==="caster"?750:e.pattern==="bulwark"?620:e.pattern==="lunger"?430:320);e.state='windup';}
+    if(now>=e.attackAt&&Math.abs(p.y-e.y)<70){e.radius=e.boss?(e.hp<e.maxhp*.5?150:115):e.pattern==="caster"?155:e.pattern==="lunger"?95:e.pattern==="bulwark"?85:68;e.windupDuration=e.boss?850:e.pattern==="caster"?750:e.pattern==="bulwark"?620:e.pattern==="lunger"?430:320;e.windupUntil=now+e.windupDuration;e.state='windup';}
    }else{
     e.state='chase';const speed=e.speed*(e.slowUntil>now?.55:1);e.x=clamp(e.x+clamp(dx,-speed*dt,speed*dt),e.left??30,e.right??(ZONES[e.zone].width-30));
    }
@@ -333,7 +337,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   return {combatVersion:2,combat,combatEventSeq:eventSeq,
    events:events.filter(e=>now-e.at<=3500&&(e.zone===zoneOf(p)&&(e.owner?e.owner===owner:!!p&&Math.abs(e.x-p.x)<=850))).slice(-30).map(({owner,...e})=>e),
    drops:drops.filter(d=>d.zone===zoneOf(p)&&d.expires>now&&!!p&&(p.explore||d.y===GROUND)&&Math.abs(d.x-p.x)<=1000).sort((a,b)=>Number(b.owner===owner)-Number(a.owner===owner)||Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,48).map(d=>({id:d.id,x:Math.round(d.x),y:d.y??GROUND,material:d.material,amount:d.amount,mine:d.owner===owner,expiresIn:d.expires-now})),
-   enemies:enemies.filter(e=>e.zone===zoneOf(p)&&e.hp>0&&(!e.exploreOnly||p?.explore)&&(!p?.interest||e.boss||Math.abs(e.x-p.x)<=1700)).map(e=>({id:e.id,x:Math.round(e.x*10)/10,y:e.y??GROUND,dummy:!!e.dummy,slowIn:Math.max(0,e.slowUntil-now),poisonIn:e.poison.reduce((m,t)=>Math.max(m,t.next-now+Math.max(0,t.remaining-1)*1000),0),boss:!!e.boss,elite:!!e.elite,rare:!!e.rare,pattern:e.pattern||"melee",poisoned:e.poison.length>0,radius:e.radius||68,hp:e.hp,maxhp:e.maxhp,dir:e.dir,species:e.species,variant:e.variant||0,name:e.name,level:e.level,state:e.state,hit:e.hitUntil>now,slow:e.slowUntil>now}))};
+   enemies:enemies.filter(e=>e.zone===zoneOf(p)&&e.hp>0&&(!e.exploreOnly||p?.explore)&&(!p?.interest||e.boss||Math.abs(e.x-p.x)<=1700)).map(e=>({id:e.id,x:Math.round(e.x*10)/10,y:e.y??GROUND,dummy:!!e.dummy,windupIn:Math.max(0,e.windupUntil-now),windupDuration:e.windupDuration||0,slowIn:Math.max(0,e.slowUntil-now),poisonIn:e.poison.reduce((m,t)=>Math.max(m,t.next-now+Math.max(0,t.remaining-1)*1000),0),boss:!!e.boss,elite:!!e.elite,rare:!!e.rare,pattern:e.pattern||"melee",poisoned:e.poison.length>0,radius:e.radius||68,hp:e.hp,maxhp:e.maxhp,dir:e.dir,species:e.species,variant:e.variant||0,name:e.name,level:e.level,state:e.state,hit:e.hitUntil>now,slow:e.slowUntil>now}))};
  }
  return {enemies,init,validate,apply,tickPlayer,tickEnemies,playerFrame,snapshot,respawn};
 }
