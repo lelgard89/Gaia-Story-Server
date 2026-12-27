@@ -1,3 +1,5 @@
+import {createWebsiteIntegration} from './website-integration.mjs';
+import {websitePublic} from './website-bridge.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,7 +95,7 @@ async function body(req){
 }
 const validArray=(v,limits)=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=limits[i]);
 function health(){
- return {ok:true,release:'0.0.38',polishVersion:1,skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
+ return {ok:true,release:'0.0.38',polishVersion:1,websiteIntegration:1,skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
   population:players.size,capacity:LIMIT,connections:peers.size,maintenance:maintenance||closing,
   maintenanceMessage:maintenance||closing?(closing?'Realm restarting. Please reconnect shortly.':MAINTENANCE_MESSAGE):'',uptimeSeconds:Math.floor(process.uptime())};
 }
@@ -168,8 +170,11 @@ function applyPulse(p,b,isWS=false){
 }
 function adminDisconnect(user){for(const [k,v] of sessions)if(v.user===user)sessions.delete(k);remove(user,4001,'Account updated by administration');}
 const admin=createAdmin({db,save,checkpointAll,disconnect:adminDisconnect,passwordHash,revokeRemember,safe});
+const websiteIntegration=createWebsiteIntegration({db,players,save,body,authenticate,health});
 const server=http.createServer(async(req,res)=>{
  try{
+  if(req.url==='/website-public'&&req.method==='GET')return websitePublic(req,res,db);
+  if(await websiteIntegration(req,res))return;
   if(req.url==='/health'&&req.method==='GET')return sendJson(res,health());
   if(await admin(req,res,body))return;
   if(req.method!=='POST')return deny(res,'Unknown route',404);
