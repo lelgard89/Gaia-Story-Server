@@ -35,7 +35,7 @@ assert.equal(JSON.stringify(saved.rpg.talents),savedTalents);assert.deepEqual(rp
 const old=add('existing',2,10);delete old.c.rpg.talents;const prior=JSON.parse(JSON.stringify(old.c.rpg));ensureProgress(old.c);assert.deepEqual(old.c.rpg.talents,Array(TALENTS.length).fill(0));assert.deepEqual(old.c.rpg.gear,prior.gear);
 assert.equal(advancementLevel(old.c),10);act(old,'advance');assert.equal(old.c.rpg.tier,1);
 console.log('PASS: automatic academy enrollment, mandatory Wanderer until graduated and level 20, mentor gate, permanent class, talent prerequisites/points/ranks/stats/persistence, v26 advancement and existing-class migration.');
-assert.equal(CAMPS.length,10);assert.equal(QUESTS.length,74);assert.equal(LANDMARKS.length,15);
+assert.equal(CAMPS.length,10);assert.equal(QUESTS.length,74);assert.equal(LANDMARKS.length,31);
 for(const [zone,m] of MAPS.entries()){
  if(zone>=11)continue;
  assert.ok(m.platforms.length>m.basePlatformCount,'each map adds a route');
@@ -61,5 +61,5 @@ for(const camp of CAMPS){
 }
 hero.c.exploration.dailyDate='2000-01-01';ensureExplore(hero.c);
 for(const q of QUESTS.filter(q=>q.daily))assert.equal(hero.c.exploration.quests[q.id].state,0);
-assert.equal(combat.enemies.filter(e=>!e.dummy).length,384);
-console.log('PASS: every new platform route is climbable, all ten camp discoveries and associated quests complete, daily resets and no double rewards; 384 server-owned enemies and bosses.');
+assert.equal(combat.enemies.filter(e=>!e.dummy).length,495);
+console.log('PASS: every new platform route is climbable, all ten camp discoveries and associated quests complete, daily resets and no double rewards; 495 server-owned enemies and bosses.');

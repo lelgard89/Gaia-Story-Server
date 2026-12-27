@@ -1,30 +1,36 @@
-GAIA STORY MULTIPLAYER SERVER v0.0.38 — INSTALLATION
+GAIA STORY MULTIPLAYER SERVER v0.0.42 — INSTALLATION
 ==================================================
-Use together with the Alpha v0.0.38 GameMaker YYZ.
+Use together with Alpha v0.0.42 GameMaker YYZ.
+The v42 exploration protocol is 6 (worldVersion 5, network 3).
+Clients using pre-v40 exploration protocol 5 are rejected.
+The v40/v41 clients remain geometry-compatible using legacy motion.
+The v42 client negotiates motionVersion 1 for enhanced movement.
 
-1. Back up your existing Railway persistent world.json, and keep all
-   existing environment variables, deployment configuration, Railway
-   service, domain and persistent volume. Do not reset the database.
-2. Extract this server ZIP into your existing server repository. Update
-   all matching files in a single commit on the branch Railway deploys.
-   The ZIP contains server source, tests and documentation only. Do not
-   upload account databases, credentials or node_modules.
+1. Back up your existing Railway persistent world.json. Keep your
+   existing environment variables, Railway service, domain, volume,
+   and GAIA_DATA configuration. Do not reset or replace the database.
+2. Extract this server ZIP into your existing server repository.
+   Update matching files in one commit on the branch Railway deploys.
+   No account database, credentials or node_modules are included.
 3. Let Railway redeploy the existing service (npm start / node server.mjs).
-4. Check /health: release 0.0.38, polishVersion 1, skillRulesVersion 3,
-   combatVersion 2, worldVersion 5, explorationVersion 5, network 3.
-5. Import the new YYZ as a separate project in GameMaker and launch.
-   Use your existing realm URL and login. Test a current character and
-   a new Wanderer.
+4. Check /health for release 0.0.42, mapExpansionVersion 1, motionVersion 1,
+   skillRulesVersion 3, combatVersion 2, worldVersion 5,
+   explorationVersion 6, network 3, regions 16, websiteIntegration 1.
+   For account linking, confirm websiteBridgeConfigured true.
+5. Import the new YYZ as a separate GameMaker project and launch.
+   Reuse your existing realm URL and login. Test enhanced tap/held jumps, Down+Jump, ladder/rope movement, a new Wanderer and
+   an existing character.
 
 SAVE COMPATIBILITY
-No manual schema migration, database reset or new environment variable.
-Existing characters retain XP, levels, class, specialization, ranks,
-talents, items, equipment, quests, titles and legacy paths. No changed
-item IDs or collision geometry. Modern graduated loot now prefers
-appropriate usable item tiers and unowned upgrades; the Academy and
-legacy loot paths remain unchanged. Server combat windup duration is
-now sent to the client, and attack warnings cannot retarget mid-windup.
-Prior v37 clients remain protocol-compatible, but import the v38 YYZ
-to see the new presentation, upgrade hints and audio controls.
+Existing region IDs, item IDs, class and skill rules, quests, NPCs,
+old platform IDs, old climbs and coordinates remain unchanged.
+The ground extends east and the normal eastern portals move to the
+new far edge; Lumenbrook's Greenleaf branch remains at x=3200.
+New landmarks and one-time caches append to old save arrays.
+Stable server-validated upper footholds save and restore on rejoin.
+Older or invalid foothold data returns to ground. Mid-air/rope saves
+do not resume in mid-air. No database reset. Website linking additionally requires a matching
+GAME_BRIDGE_TOKEN secret on Railway and Website 4.0; retain your current
+secret if already configured. See WEBSITE_COMPANION_INSTALL.txt.
 
 Local verification: npm ci; npm test (Node.js 20+).

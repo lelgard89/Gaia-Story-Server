@@ -1,9 +1,10 @@
+import {resetMotion} from "./motion.mjs";
 // Original Gaia Story traversal geometry and server-owned exploration state.
 // All coordinates are world-space feet positions. Platforms are one-way.
-import {ZONES,MAP_NAMES,TUTORIAL_ZONE,STARTER_ZONES,isStarterZone} from "./world.mjs";
+import {ZONES,MAP_NAMES,TUTORIAL_ZONE,STARTER_ZONES,isStarterZone,ORIGINAL_WIDTHS} from "./world.mjs";
 export {MAP_NAMES};
-export const EXPLORE_VERSION=5;
-const WIDTHS=ZONES.map(z=>z.width);
+export const EXPLORE_VERSION=6;
+const WIDTHS=ORIGINAL_WIDTHS;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const MAPS=WIDTHS.map((width,zone)=>{
  const platforms=[[0,width,544]],climbers=[];
@@ -184,6 +185,54 @@ export const BOSSES=[
  {zone:3,x:6250,species:5,name:'Willowheart',level:12,hp:650,damage:26},
  {zone:4,x:5150,species:6,name:'Prism Sentinel',level:18,hp:950,damage:35}
 ];
+// v40: append new climbable terraces only after all old quest/landmark/cache
+// coordinates have been authored. Old IDs and footholds are unchanged.
+export const WING_NAMES=['Blossom Crown','Bellflower Heights','Sunmeadow Bluffs','Moonlit Boughs','Prism Spire','Sanctuary Lookout','Emerald Canopy','Crowncap Summit','Sapphire Ascents','Sunstone Ramparts','Nightsong Overlook','Arrival Vista','Lantern Watch','Willow Terrace','Petal Skywalk','Whispering Rise'];
+const WING_STEPS=[8,7,10,10,11,6,10,10,11,11,12,4,5,5,6,6];
+function addTerraces(map,baseId,start,levels,zone,lo,hi,wing){
+ let prior=baseId,x=start,dir=1;
+ for(let n=0;n<levels;n++){
+  const prev=map.platforms[prior],span=wing?(n===levels-1?620:400+(zone*43+n*71)%180):300+(zone*29+n*53)%120;
+  // Zig-zag between broad ledges, with ample overlap for each physical climb.
+  if(n>0||!wing){
+   const shift=105+(zone*13+n*29)%95;
+   if(x+dir*shift<lo||x+dir*shift+span>hi)dir=-dir;
+   x=Math.max(lo,Math.min(hi-span,x+dir*shift));
+   x=Math.max(prev[0]-span+126,Math.min(prev[1]-126,x));
+   x=Math.max(lo,Math.min(hi-span,x));
+  }
+  const y=prev[2]-(wing?102+(zone*17+n*11)%36:88+(zone*9+n*17)%31),id=map.platforms.length;
+  const left=Math.max(prev[0],x),right=Math.min(prev[1],x+span);
+  if(right-left<90)throw Error('Unconnected v40 terrace '+zone+' '+n);
+  let cx=Math.round(left+(right-left)*(.35+((zone+n)%3)*.15));
+  // Never immediately grab the next ladder just by holding W on a ledge.
+  const incoming=map.climbers.find(c=>c.topId===prior);
+  if(incoming&&Math.abs(cx-incoming.x)<46){const a=left+12,b=right-12;cx=Math.round(Math.abs(a-incoming.x)>Math.abs(b-incoming.x)?a:b);}
+  map.platforms.push([x,x+span,y]);map.climbers.push({x:cx,top:y,bottom:prev[2],topId:id,bottomId:prior,kind:(zone+n)%3===1?1:0});
+  prior=id;
+ }
+ return prior;
+}
+for(const [z,m] of MAPS.entries()){
+ const old=m.width,newWidth=ZONES[z].width;
+ m.originalWidth=old;m.originalPlatformCount=m.platforms.length;
+ m.width=newWidth;m.platforms[0][1]=newWidth;
+ // Keep the entire starter lesson area intact. Extra terraces are optional.
+ const summit=addTerraces(m,0,old+90,WING_STEPS[z],z,old+80,newWidth-140,true);
+ m.wingFoot=summit;m.wingStart=old;m.wingName=WING_NAMES[z];
+ // A second skyline route branches from an existing high platform for explorers.
+ if(z<11&&z!==5){
+  const index=m.platforms.slice(1,m.originalPlatformCount).findIndex(f=>f[2]===280)+1;
+  if(index>0)addTerraces(m,index,m.platforms[index][0],3+(z%3),z,Math.max(60,m.platforms[index][0]-350),Math.min(old-140,m.platforms[index][1]+900),false);
+ }
+ const f=m.platforms[summit],a=Math.round(f[0]+(f[1]-f[0])*.42);
+ m.top=Math.min(...m.platforms.map(p=>p[2]));m.cameraTop=m.top-470;
+ LANDMARKS.push({id:LANDMARKS.length,zone:z,name:WING_NAMES[z],x:a,y:f[2],foot:summit});
+ if(z<11&&z!==5){
+  const x=f[1]-55,cache={id:CACHES.length,zone:z,name:WING_NAMES[z]+' Cache',x,y:f[2],foot:summit,gold:60+ZONES[z].min*4,xp:120+ZONES[z].min*10,material:z%7};
+  CACHES.push(cache);SHORTCUTS.push({id:cache.id,zone:z,cache:cache.id,x:old+110,highX:x-65,y:f[2],foot:summit,name:WING_NAMES[z]+' return passage'});
+ }
+}
 export const zoneIndex=p=>MAPS[p.zone]?p.zone:0;
 export const mapFor=p=>MAPS[zoneIndex(p)];
 export function tutorialActive(c){return c.tutorial?.status==='active';}
@@ -233,7 +282,7 @@ export function tutorialMotion(p,dx,jumped,climber,save,checkpoint){
  if(climber&&p.foot===climber.topId)changed=tutorialFlag(p,climber.kind===0?4:8)||changed;
  if(changed){checkpoint(p);save();}
 }
-export function resetVertical(p){p.foot=0;p.climb=-1;p.climbLock=0;p.vertical=0;p.vy=0;p.y=544;}
+export function resetVertical(p){p.foot=0;p.climb=-1;p.climbLock=0;p.vertical=0;p.vy=0;p.y=544;resetMotion(p);}
 export function initExplore(p){if(p.explore)ensureExplore(p.c);resetVertical(p);}
 export function jump(p){
  if(p.dead)return false;

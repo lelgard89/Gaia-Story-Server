@@ -19,12 +19,21 @@ export function createWebsiteIntegration({db,players,save,body,authenticate,heal
  const authorized=req=>secret()&&typeof req.headers.authorization==='string'&&/^Bearer [a-f0-9]{64}$/.test(req.headers.authorization)&&crypto.timingSafeEqual(Buffer.from(req.headers.authorization.slice(7),'hex'),Buffer.from(env.GAME_BRIDGE_TOKEN,'hex'));
  function prune(){const now=clock();for(const [k,v] of codes)if(v.expires<=now)codes.delete(k);for(const [k,v] of recent)if(v<=now)recent.delete(k);}
  function clearCodes(user){for(const [k,v] of codes)if(v.user===user)codes.delete(k);}
- function accountFor(id){const user=ids.get(id),a=user&&db.accounts[user];return a&&a.disabled!==true&&a.websiteLinkId===id?{a,user}:null;}
+ function accountFor(id){
+  // GM account renames move the record to a new key; reconcile the cached index.
+  let user=ids.get(id),a=user&&db.accounts[user];
+  if(!a||a.websiteLinkId!==id){
+   const matches=Object.entries(db.accounts).filter(([,account])=>account.websiteLinkId===id);
+   if(matches.length!==1){if(matches.length>1)ids.set(id,null);else ids.delete(id);return null;}
+   [user,a]=matches[0];ids.set(id,user);
+  }
+  return a.disabled!==true?{a,user}:null;
+ }
  function issue(user){
   prune();if(recent.has(user)||codes.size>=5000)return {status:429,message:'Please wait before requesting another code.'};
   recent.set(user,clock()+10000);
   const a=db.accounts[user];if(!a||a.disabled===true)return {status:403,message:'Account disabled.'};
-  if(!hex(a.websiteLinkId,64)||ids.get(a.websiteLinkId)!==user){a.websiteLinkId=crypto.randomBytes(32).toString('hex');ids.set(a.websiteLinkId,user);save();}
+  if(!hex(a.websiteLinkId,64)||accountFor(a.websiteLinkId)?.user!==user){a.websiteLinkId=crypto.randomBytes(32).toString('hex');ids.set(a.websiteLinkId,user);save();}
   clearCodes(user);
   const code=crypto.randomBytes(16).toString('hex');codes.set(digest(code),{user,id:a.websiteLinkId,expires:clock()+300000});
   return {status:200,code,expires_in:300};
@@ -60,7 +69,7 @@ export function createWebsiteIntegration({db,players,save,body,authenticate,heal
    if(!pair){json(res,404,{ok:false,message:'Game link revoked or unavailable.'});return true;}
    const p=players.get(pair.user);
    const characters=pair.a.characters.slice(0,3).filter(c=>c&&/^[A-Za-z0-9_]{3,16}$/.test(c.name)&&int(c.level,1,200)&&int(c.job,0,5)).map(c=>profile(c,p?.c===c?p:null));
-   json(res,200,{ok:true,release:'0.0.38',characters});return true;
+   json(res,200,{ok:true,release:health().release,characters});return true;
   }
   const classes=Array(6).fill(0),levels=[0,0,0,0,0];for(const p of players.values()){if(int(p.c.job,0,5))classes[p.c.job]++;levels[Math.min(4,Math.floor((p.c.level-1)/10))]++;}
   // No account names, world positions, credentials or player identifiers.

@@ -1,0 +1,92 @@
+GAIA STORY ALPHA v0.0.41
+PAINTED WORLD + WEBSITE COMPANION INTEGRATION
+============================================
+
+BASE: Gaia Story Alpha v40 native client + v40 realm
+MERGE: uploaded Gaia Story Alpha v39 Companion client + matching
+       v38 Companion server bridge (Website 4.0)
+OUTPUT: full native YYZ and full Railway server ZIP
+No production deployment or account data changes were performed.
+
+PRESERVED FROM v40
+- All 16 expanded regions and eight painted backgrounds/terrain families.
+- 177,100 total logical world pixels across the maps, up from 130,100.
+- 519 total footholds, 170 additional platform/climb routes, actual
+  vertical navigation, 16 new summit landmarks, 10 additional caches,
+  111 additional real encounters, persisted valid upper footholds.
+- Full-height minimap, local map zoom/pan/filter/pins, atlas, parallax,
+  HUD, name/title display, ladder/rope behavior.
+- Five academy lesson maps; fresh Wanderer and level-20 class gate.
+- Combat, quests, inventory, all 15 specializations, skill trees,
+  equipment, titles, GM/admin controls, accounts and remembered login.
+- Existing save IDs and rules, all native resources, original artwork
+  and sounds. No geometry rollback. No change to protocol 6.
+
+INTEGRATED FROM COMPANION
+- Login headlines, announcements, events and published patch notes from
+  the official Website 4.0 public feed, with independent nonblocking
+  HTTP request and periodic refresh; failed feed never blocks play.
+- Character selection: Generate link code, Copy code, Open armory,
+  Revoke website access, Report a bug.
+- Five-minute one-use codes; game and website accounts remain separate.
+  A private read-only armory displays up to three linked characters,
+  including class, level, stats, titles, equipped items, ranks, talents,
+  quests and online status. Explicit opt-in public profiles retained.
+- Realm status, release center, official website links, admin-only
+  anonymous aggregate realm metrics through Website 4.0.
+- Ctrl+F6 online opens bug reporting with build 0.0.41.
+- Link IDs survive administrative username rename, and code expiry,
+  replay, cross-account access and revocation are enforced.
+- Actual release 0.0.41 returned by realm health, linked-character
+  and aggregate endpoints; health adds websiteIntegration:1 and
+  websiteBridgeConfigured (boolean, never secret).
+- Companion feed clears stale content when invalid/unavailable.
+
+INSTALL/RAILWAY
+Use Gaia_Story_Server_v41_Update.zip on the existing Railway service.
+Back up the persistent world.json and server source first. Preserve the
+volume, GAIA_DATA, existing account data, URL and all environment
+variables. Do not upload the YYZ to Railway. Import the new YYZ into
+GameMaker as a separate project. Use the same official realm URL.
+If Website 4.0 is already installed, keep it; it is API compatible.
+Preserve the existing GAME_BRIDGE_TOKEN secret on Railway and Cloudflare,
+or configure the same random 64-lowercase-hex secret on both if missing.
+See WEBSITE_COMPANION_INSTALL.txt inside the server package.
+Website reference catalog labels remain historical v38/v39, while
+live character and realm release data report v41.
+
+EXPECTED /health
+ release: 0.0.41
+ websiteIntegration: 1
+ websiteBridgeConfigured: true (when configured)
+ mapExpansionVersion: 1
+ explorationVersion: 6
+ worldVersion: 5
+ network: 3
+ regions: 16
+
+LOCAL QA
+PASS 72 reported server groups/checks in the full npm test run, including
+23 module route checks, live local HTTP/WebSocket regression, and end-to-end
+Website 4.0 API against running v41 server using local SQLite D1 fixture.
+PASS 51 simulated client regression groups, including 1,360 climb
+simulations and all 519 foothold camera and minimap projection targets.
+PASS 3 display/menu groups and additional companion feed/client checks.
+PASS client archive/resource checks and server archive integrity.
+Native GameMaker IDE compiler/runtime and live Railway/Cloudflare were
+not run in this environment. Complete the following smoke test.
+
+PLAYTEST CHECKLIST
+[ ] Realm /health is online and reports v41, explorationVersion 6.
+[ ] Import/run YYZ; existing character sign-in and fresh Wanderer work.
+[ ] Explore a painted map; ascend to a summit; relog on upper foothold.
+[ ] Confirm minimap, local map and world atlas display expanded layout.
+[ ] Verify title/GM and admin tools still work.
+[ ] News/event text appears on login; release and official site links open.
+[ ] On character selection generate/copy code; link in website Armory.
+[ ] Confirm actual equipped items, class, level, title and quest summary.
+[ ] Check another website account cannot access those private characters.
+[ ] Revoke game-side access; linked website armory becomes unavailable.
+[ ] Ctrl+F6 opens bug report with build 0.0.41.
+
+Existing Website 4.0 deployment is not replaced by this package.

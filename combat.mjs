@@ -67,7 +67,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
  if(exploration){
   for(const [zone,map] of MAPS.entries()){
    if(zone===1||zone===5||zone>=11)continue;
-   for(let base=1;base<map.platforms.length;base+=3){
+   for(let base=1;base<map.originalPlatformCount;base+=3){
     const i=base+Math.floor((base-1)/3)%3,f=map.platforms[i],x=(f[0]+f[1])/2,level=[2,0,3,9,15][zone]??ZONES[zone].min+3,hp=zone===0?55:60+level*7;
     enemies.push({id:enemies.length+1,zone,species:2,name:['Canopy Dewflutter','Village Watcher','Reach Amberwing','Moonwillow Wisp','Prism Cavewing','','Fern Guardian','Spore Lookout','Quartz Guardian','Relic Keeper','Gloom Watcher'][zone],level,maxhp:hp,hp,damage:zone===0?5:6+level,speed:76,aggro:155,material:3,x,home:x,y:f[2],left:f[0]+12,right:f[1]-12,exploreOnly:true,elite:zone!==0,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
    }
@@ -75,7 +75,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   for(const b of BOSSES)enemies.push({id:enemies.length+1,...b,home:b.x, y:GROUND,maxhp:b.hp,speed:95,aggro:235,material:6,boss:true,exploreOnly:true,elite:true,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
   const rareNames=['Dewthorn Monarch','','Windscar Stag','Silvermoon Prowler','Echo Prism Keeper','','Ancient Fern Sentinel','Crowncap Elder','Opal Colossus','Sunstone Watcher','Nightsong Ravager'];
   for(const zone of [0,2,3,4,6,7,8,9,10]){
-   const m=ZONES[zone],level=m.min+4,x=m.width-510,pattern=['lunger','caster','bulwark'][zone%3],hp=110+level*13;
+   const m=ZONES[zone],level=m.min+4,x=MAPS[zone].originalWidth-510,pattern=['lunger','caster','bulwark'][zone%3],hp=110+level*13;
    enemies.push({id:enemies.length+1,zone,species:(zone+2)%7,name:rareNames[zone],level,hp,maxhp:hp,damage:8+level,home:x,x,y:GROUND,speed:pattern==='lunger'?112:70,aggro:240,material:6,rare:true,elite:true,pattern,exploreOnly:true,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
   }
  }
@@ -95,6 +95,18 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
  if(expanded&&exploration)for(const [zone,x] of [[12,1020],[1,2280]])enemies.push({
   id:enemies.length+1,zone,x,home:x,y:GROUND,name:'Practice Target',species:0,level:0,dummy:true,exploreOnly:true,pattern:'practice',hp:100,maxhp:100,damage:0,speed:0,aggro:0,dir:1,state:'practice',hitUntil:0,slowUntil:0,ledger:new Map(),poison:[]
  });
+ // v40: new encounters in the expanded public wings. Peaceful maps and
+ // all five academy routes retain their original low-pressure encounter counts.
+ if(expanded&&exploration)for(const [zone,map] of MAPS.entries()){
+  if(zone===1||zone===5||zone>=11)continue;
+  const level=Math.max(2,ZONES[zone].min+1),hp=52+level*8;
+  const speciesNames=['Blossom','Village','Sunmeadow','Moonlit','Prism','Sanctuary','Canopy','Crowncap','Sapphire','Sunstone','Nightsong'];
+  const spawn=(x,y,left,right,high)=>enemies.push({id:enemies.length+1,zone,species:high?2:0,name:speciesNames[zone]+(high?' Skywatch':' Trailkin'),level,maxhp:hp,hp,damage:4+level,speed:58,aggro:144,material:zone%7,x,home:x,y,left,right,exploreOnly:true,elite:false,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
+  for(let x=map.originalWidth+440;x<map.width-400;x+=560)spawn(x,GROUND,Math.max(map.originalWidth+100,x-220),Math.min(map.width-230,x+220),false);
+  for(let i=map.originalPlatformCount+1;i<map.platforms.length;i+=2){
+   const f=map.platforms[i];spawn(Math.round((f[0]+f[1])/2),f[2],f[0]+20,f[1]-20,true);
+  }
+ }
  let eventSeq=0,dropSeq=0;const events=[],drops=[];
  const maxHP=p=>(p.c.origin==="v28"&&p.c.level===1?97:100)+Math.min(199,Math.max(0,p.c.level-1))*3+(p.stats?.hp||0);
  const maxMP=p=>(p.c.origin==="v28"?Math.min(100,30+(p.c.level-1)*5):100)+Math.min(199,Math.max(0,p.c.level-1))*2+(p.stats?.mp||0);
@@ -261,13 +273,21 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   currentNow=now;currentZone=zoneOf(p);
   if(p.dead){if(b.respawn&&now>=p.respawnAt)respawn(p,now);return;}
   if(b.rpg&&b.rpg.action!=='none'&&p.expanded){if(applyExplore(p,b.rpg,now,{save,checkpoint,maxHP,maxMP}))return;applyRpg(p,b.rpg,now,{save,checkpoint,maxHP,maxMP});if(b.rpg.action==='travel'||b.rpg.action==='class')return;}
-  if(b.skill!==undefined&&b.skill>=0)cast(p,b.skill,now);else if(b.attack)basic(p,now);
+  if(b.skill!==undefined&&b.skill>=0){p.basicQueuedUntil=0;cast(p,b.skill,now);}
+  else if(b.attack){
+   if(p.motionVersion===1&&Math.max(p.actionAt,p.attackAt)>now&&Math.max(p.actionAt,p.attackAt)-now<=160){p.basicQueuedUntil=now+165;p.basicQueuedRev=p.motionRev;}
+   else {p.basicQueuedUntil=0;basic(p,now);}
+  }
   if(b.pickup)pickup(p,now);
  }
  function tickPlayer(p,now,dt){
   currentNow=now;currentZone=zoneOf(p);
   if(p.dead){
    if(now>=p.autoRespawnAt)respawn(p,now);else{p.move=0;return false;}
+  }
+  if(p.motionVersion===1&&p.basicQueuedUntil){
+   if(now>p.basicQueuedUntil||p.basicQueuedRev!==p.motionRev||now-p.last>1100||p.dead)p.basicQueuedUntil=0;
+   else if(now>=p.actionAt&&now>=p.attackAt){p.basicQueuedUntil=0;basic(p,now);}
   }
   p.mp=Math.min(maxMP(p),p.mp+dt*resourceProfile(p.c).regen);
   if(now-p.lastCombatAt>=5000)p.hp=Math.min(maxHP(p),p.hp+dt*3);

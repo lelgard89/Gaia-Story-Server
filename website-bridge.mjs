@@ -1,4 +1,4 @@
-/** Read-only website bridge for Gaia Story realm 0.0.31–0.0.36.
+/** Read-only website bridge for Gaia Story realm 0.0.42.
  * Separate high-entropy secret, server-side only. Explicit character allowlist.
  * No player/account names other than opted-in character names, logins, tokens,
  * emails, IPs, positions, private inventory, currency, private messages or account IDs.

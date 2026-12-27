@@ -8,9 +8,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));let srv,ws;
 async function start(){srv=spawn(process.execPath,[new URL('./server.mjs',import.meta.url).pathname],{env:{...process.env,HOST:'127.0.0.1',PORT:String(port),GAIA_DATA:dir},stdio:['ignore','ignore','inherit']});for(let n=0;n<100;n++){try{if((await fetch(base+'/health')).ok)return;}catch{}await sleep(30);}throw Error('startup failed');}
 async function stop(){if(ws){ws.terminate();ws=null;}if(srv){const done=new Promise(r=>srv.once('exit',r));srv.kill();await done;srv=null;}}
 async function post(route,b,token=''){const x=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({protocol:1,...b})});return {status:x.status,...await x.json()};}
-const version={worldVersion:5,explorationVersion:5};
+const version={worldVersion:5,explorationVersion:6};
 try{
- await start();const h=await(await fetch(base+'/health')).json();assert.equal(h.regions,16);assert.equal(h.release,'0.0.38');assert.equal(h.skillRulesVersion,3);
+ await start();const h=await(await fetch(base+'/health')).json();assert.equal(h.regions,16);assert.equal(h.release,'0.0.42');assert.equal(h.skillRulesVersion,3);
  const a=await post('/login',{user:'student',password:pw});assert.ok(a.ok);
  assert.equal((await post('/join',{slot:0,worldVersion:4,explorationVersion:4},a.token)).status,409);
  const before=await post('/join',{slot:0,...version},a.token);assert.equal(before.zone,11);assert.equal(before.exploration.academyStage,1);

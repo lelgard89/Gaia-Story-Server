@@ -9,6 +9,10 @@ ZONES.push(
  {name:'Petalwood Meadows',width:4200,terrain:0,min:4,spawns:[1250,1520,1810,2150,2440,2780,3130,3510,3830],academy:4},
  {name:'Whispering Cavern',width:3500,terrain:3,min:5,spawns:[1320,1710,2100,2490],academy:5}
 );
+// v40: preserve original region geometry and saved coordinates; open new wings.
+export const ORIGINAL_WIDTHS=ZONES.map(z=>z.width);
+const WING_WIDTHS=[2600,3000,3600,3400,3200,2400,3400,3800,4000,4200,4800,1400,1800,1600,2000,1800];
+for(const [i,z] of ZONES.entries())z.width+=WING_WIDTHS[i];
 export const isStarterZone=z=>STARTER_ZONES.includes(z);
 export const TUTORIAL_ZONE=5;
 export const MAP_NAMES=ZONES.map(z=>z.name);

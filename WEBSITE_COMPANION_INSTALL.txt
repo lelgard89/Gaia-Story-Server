@@ -1,45 +1,45 @@
-GAIA STORY REALM v0.0.38 — WEBSITE 4.0 COMPANION
-Optional: not required to display the website's Online/Offline status.
+GAIA STORY REALM v0.0.42 — GAMEPLAY FEEL + WEBSITE 4.0 COMPANION
+=============================================================
+This full v42 package preserves the v41 expanded realm and Website 4.0
+bridge while adding versioned enhanced movement. It is compatible with the unmodified Website 4.0 API.
+If Website 4.0 is already deployed, no website redeploy or migration is
+required for v42. Its static reference catalog labels are historical;
+live status and armory report the actual realm release, 0.0.42.
 
-Back up your existing source repository, GAIA_DATA persistent world.json,
-and Railway volume before replacing server files. Keep your existing URL,
-environment, accounts and game data. This full matching v38 server package
-adds website-bridge.mjs, website-integration.mjs, a route test and the
-server.mjs integration hook; existing gameplay files and protocol remain
-v38. The server's /health adds websiteIntegration:1. If your deployed
-server has other custom changes, merge the three integration files and
-server hook rather than overwriting the custom code.
+1. Back up the existing Railway persistent world.json and server source.
+   Keep the same service, domain, data volume, GAIA_DATA, invite settings
+   and GM/admin variables. Never replace world.json or reset accounts.
+2. Extract the full v42 server ZIP into your existing Railway repository,
+   commit the updated files, and redeploy that same service.
+3. Preserve an existing GAME_BRIDGE_TOKEN. If not configured, generate a
+   random 32-byte lowercase hex secret, for example with
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   in your own terminal. Set the SAME value as a secret in Railway and
+   Cloudflare Pages production. Do not put it in game/client source,
+   Git, screenshots, chat, or website browser JavaScript.
+   Keep existing public opt-in character/equipment allowlists.
+4. Check /health for release 0.0.42, websiteIntegration:1,
+   websiteBridgeConfigured:true, worldVersion:5, explorationVersion:6,
+   mapExpansionVersion:1, motionVersion:1, network:3, regions:16.
+5. Import Gaia_Story_Alpha_v42.yyz in GameMaker as a separate project.
+   Sign into the existing realm. At Online Character Selection, select
+   Generate link code, Copy code, and Open armory. Sign into your WEBSITE
+   account and paste the one-time code. The code expires after five
+   minutes; request a new one if needed. No game password or session
+   token is shared with the website.
+6. Test the live armory, player status, news, events, notes and bug link.
+   Ctrl+F6 opens a website bug report with build 0.0.42 when online;
+   no logs are automatically sent. Game-side Revoke website access
+   requires a second click within five seconds and invalidates all
+   prior links. Website-side Unlink removes its local association.
 
-Preserve GAME_BRIDGE_TOKEN if already used. Otherwise create an independent
-random 32-byte hex string (64 lowercase hex digits) and configure the SAME
-value as a SECRET Railway GAME_BRIDGE_TOKEN variable and the Cloudflare
-Pages production GAME_BRIDGE_TOKEN secret. Never commit or paste the value
-in website/game source or chat. Leave old public opt-in allowlists intact.
-Deploy this server to your existing Railway project. Deploy Website 4.0
-with its migrations. Confirm official /health reports 0.0.38 and
-websiteIntegration:1, and website /api/health reports 4.0 with integration
-schema true and bridge configured.
+Website publishing: if you have not yet deployed Website 4.0, follow
+its existing Cloudflare migration/integration instructions. Public
+realm online/offline status does not require a bridge secret. The
+secret is required for the private link and read-only armory/metrics.
 
-Optional matching game client: import Gaia_Story_Alpha_v39_Companion.yyz
-into GameMaker as a new project. This keeps the v39 world/map artwork and
-navigation redesign. Sign into the existing realm; on online character
-selection choose Generate link code and Copy code, then Open armory.
-Sign in to the WEBSITE account and submit the one-time code. No passwords
-or game session tokens are exchanged with the website. Revoke from the
-game (click twice to confirm) or unlink from the website. Game-side revoke
-invalidates all previously linked profiles. The public bridge maintains
-explicit character and equipment opt-ins.
-
-The client receives only public website headlines and event/patch info;
-Ctrl+F6 while online or Report a bug opens the site's private form
-prefilled with build 0.0.39. The website account remains required to submit.
-No automatic logs sent, game transfers, remote game administration,
-or launcher/updater changes. The website statistics endpoint returns
-anonymous aggregate counts to website administrators only.
-
-Tests: 22 server integration module route checks and 11 non-network
-server regression suites passed. The WebSocket dependency is not installed
-locally; full wire tests and production deployment are pending. No live
-Railway data was changed. Test sign-in, connection, gameplay, linking,
-cross-account isolation, code expiry/replay and revocation before inviting
-players. Native GameMaker import and testing are still required.
+Local verification included genuine HTTP/WebSocket realm tests,
+23 route/security checks, new movement physics, and the actual Website 4.0 Cloudflare API
+against the locally running v42 realm with a local D1 fixture.
+Native GameMaker build and live Railway/Cloudflare smoke tests are
+still required. No live service or existing database was modified.

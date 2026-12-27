@@ -1,0 +1,117 @@
+GAIA STORY ALPHA v0.0.42 — GAMEPLAY FEEL & MOVEMENT OVERHAUL
+===========================================================
+
+BASE: Gaia Story Alpha v0.0.41 (painted world + Website 4.0 companion).
+Full native GameMaker YYZ and matching Railway server. No production
+configuration, registered accounts, or database was changed.
+
+ENHANCED ONLINE MOVEMENT — motionVersion 1
+- A matched fixed 60-Hz movement kernel on client and server.
+- Horizontal acceleration and deceleration, responsive reversals,
+  airborne control, exact stop and preserved 310 logical px/s top speed.
+- Variable jump: tap Space for a short hop; hold for a full jump.
+  Jump launch speed 545 px/s with separate rise/fall gravity.
+- Six-tick coyote grace and nine-tick (150 ms) jump input buffer.
+  No automatic repeat from holding jump or extra online double jumps.
+- S/Down + jump drops through an upper one-way platform, with safe
+  landing on the next floor. Up/down deliberately grabs nearby fixtures.
+- Ladder/rope speeds 222/198 px/s, midair grab, hold in place, directional
+  jump-off, regrab lock and valid top/bottom footholds.
+- Physics remains server-authoritative; version negotiated on join
+  and WebSocket auth. v40/v41 clients keep legacy motion; upgraded client
+  falls back if the old server does not advertise enhanced motion.
+- Independent 60 Hz simulation and fractional frame interpolation;
+  movement snapshots include velocity and jump/climb state. Early
+  acknowledgements cannot overwrite fresh input. Horizontal offsets
+  settle even at rest; major corrections blend cosmetic offsets.
+- Faster input transition dispatch using existing network transport.
+- Existing reconnect logic retained and new state is restored on snaps.
+- Enhanced motion starts only after joining a matched v42 realm.
+
+CAMERA, PRESENTATION, COMBAT
+- Floating-point camera interpolation, directional look-ahead and
+  vertical dead zone. Small hops no longer force camera movement.
+- Optional 100/110/120% zoom around the hero, with corresponding nameplate
+  and map viewport projection, and fixed screen-space HUD.
+- Player stride animation uses actual speed; existing jump, fall,
+  idle, climb, attack, casting and defeat sprites retained.
+- Landing dust plus existing terrain-sensitive sound and actual-speed
+  footstep cadence. New visual effects respect reduced motion and quality.
+- Early basic attack request can wait for the authoritative cooldown
+  once, with no cooldown bypass, repeat, or stale travel attack.
+  Existing damage, range, skills, equipment and class balance unchanged.
+- Optional small confirmed-hit camera shake (default OFF).
+- Ambient region-specific drifting particles, subtle scenic water details
+  in four forest/meadow regions, existing painted parallax preserved.
+- Local adventure: slightly more forgiving ledge edges and seven-tick
+  coyote time; existing dash/double jump and local progression intact.
+
+SETTINGS
+F10 > Movement & presentation:
+  Camera response (Soft / Balanced / Responsive)
+  Combat camera shake (On / Off)
+  Jump keys (Space / Space + Shift)
+  Ambient particles (Off / Low / Full)
+  FPS / latency display (Show / Hide)
+  World zoom (100 / 110 / 120%)
+Preferences save to existing frontend.ini. Space remains valid in every
+control preset. Existing WASD/arrows and action key alternates preserved.
+The change is a focused motion and presentation polish pass: full free-form
+key remapping, entirely new avatar artwork, and physical enemy knockback /
+weapon hitbox and class balance redesign were not added. Existing hit
+effects, weapon animations and attack ranges are retained.
+
+PRESERVED
+- All 16 expanded maps, 519 footholds, summit caches and exploration
+  protocol 6, original art/sound resources, minimap and atlas.
+- Five beginner maps, Wanderer level-20 class gate, skills and talents,
+  15 specializations, progression, monsters, quest/loot and equipment.
+- Character titles, GM/admin tools, persistent accounts and remember-login.
+- Website 4.0 integration, link codes, armory, news, status, bug reporting.
+- Existing database format; motion state is ephemeral, existing valid
+  foothold saves restore on rejoin. Existing Website 4.0 needs no redeploy.
+
+INSTALLATION
+1. Back up the existing Railway source and persistent world.json. Retain
+   your existing service, domain, volume, GAIA_DATA, GM/admin settings,
+   invitation settings and GAME_BRIDGE_TOKEN. Do not reset accounts.
+2. Extract Gaia_Story_Server_v42_Update.zip to the current server source
+   repository, commit and redeploy the same Railway service.
+3. Verify /health: release 0.0.42, motionVersion 1, polishVersion 2,
+   explorationVersion 6, worldVersion 5, mapExpansionVersion 1,
+   websiteIntegration 1, network 3, regions 16.
+4. Import Gaia_Story_Alpha_v42.yyz into GameMaker as a separate project.
+   Sign into the existing realm and enable desired preferences in F10.
+5. Existing Website 4.0 is API-compatible. Keep the same Railway and
+   Cloudflare GAME_BRIDGE_TOKEN if configured.
+
+LOCAL VALIDATION
+PASS: full server regression (80 PASS messages) including real HTTP/WS,
+      23 integration route checks, website 4.0 API against live local realm,
+      1,006 ladder/rope endpoint traversals, enhanced motion and legacy
+      fallback. Additional direct combat queue test passed.
+PASS: 51 retained client simulation groups and 3 display groups.
+PASS: 11,520 enhanced movement ticks and 1,006 traversal paths matched
+      exact extracted GML motion kernel against authoritative Node kernel.
+PASS: fixed-step client at 15/30/60/120 FPS, single jump/land cues,
+      acknowledgement guards, correction settling and camera bounds.
+PASS: all six movement preferences, zoom viewport/edge/summit and
+      setting persistence checks; website companion feed test.
+PASS: native project assets/registered resources and both archives verified.
+Native GameMaker IDE compilation/interactive play and live Railway service
+testing cannot be performed here; the actual feel requires your playtest.
+
+SUGGESTED QUICK PLAYTEST
+[ ] At Online Character Selection, enter a normal character.
+[ ] Confirm /health has motionVersion 1 and release 0.0.42.
+[ ] Hold A/D, release, reverse direction; check responsive stopping.
+[ ] Tap Space, then hold it; compare low and full jumps.
+[ ] Walk off a ledge and immediately jump; try a press just before landing.
+[ ] On an upper platform, use Down + Space to drop.
+[ ] Hold W/S to grab midair; pause and jump sideways from ladder/rope.
+[ ] Climb an expanded summit; relog with valid saved foothold.
+[ ] F10 > Movement & presentation: camera response, zoom, particles,
+      latency, alternate jump and optional camera shake.
+[ ] Attack repeatedly just before cooldown; confirm no duplicated attack.
+[ ] Test a fresh Wanderer lesson and existing character skills.
+[ ] Verify minimap, title/nameplate, atlas, website armory and GM functions.
