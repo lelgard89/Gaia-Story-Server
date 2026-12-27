@@ -31,3 +31,10 @@ The exact v42 persistence module remains: atomic saves, hourly/startup
 backups and startup refusal if the existing persistent world is missing.
 Website linking still requires the existing GAME_BRIDGE_TOKEN secret.
 See PERSISTENCE_SETUP.txt for backup/restore details.
+
+COMPANION 2 UPDATE
+Preserve the entire existing persistent /data volume, GAIA_DATA path and
+GAME_BRIDGE_TOKEN. Website version 4.4 uses /website-services and authenticated
+text mailbox routes. Game release stays 0.0.43; v43 client geometry required.
+/health supports query parameters, reports websiteIntegration:2 and
+persistenceVersion:1. Read RECOVERY.txt before attempting character recovery.

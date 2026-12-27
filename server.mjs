@@ -96,7 +96,7 @@ async function body(req){
 }
 const validArray=(v,limits)=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=limits[i]);
 function health(){
- return {ok:true,release:'0.0.43',persistenceVersion:1,storageMode:store.mode,polishVersion:2,motionVersion:MOTION_VERSION,mapExpansionVersion:2,websiteIntegration:1,websiteBridgeConfigured:/^[a-f0-9]{64}$/.test(process.env.GAME_BRIDGE_TOKEN||""),skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
+ return {ok:true,release:'0.0.43',persistenceVersion:1,storageMode:store.mode,polishVersion:2,motionVersion:MOTION_VERSION,mapExpansionVersion:2,websiteIntegration:2,websiteBridgeConfigured:/^[a-f0-9]{64}$/.test(process.env.GAME_BRIDGE_TOKEN||""),skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
   population:players.size,capacity:LIMIT,connections:peers.size,maintenance:maintenance||closing,
   maintenanceMessage:maintenance||closing?(closing?'Realm restarting. Please reconnect shortly.':MAINTENANCE_MESSAGE):'',uptimeSeconds:Math.floor(process.uptime())};
 }
@@ -181,6 +181,7 @@ const admin=createAdmin({db,save,checkpointAll,disconnect:adminDisconnect,passwo
 const websiteIntegration=createWebsiteIntegration({db,players,save,body,authenticate,health});
 const server=http.createServer(async(req,res)=>{
  try{
+  req.url=new URL(req.url,'http://localhost').pathname;
   if(req.url==='/website-public'&&req.method==='GET')return websitePublic(req,res,db);
   if(await websiteIntegration(req,res))return;
   if(req.url==='/health'&&req.method==='GET')return sendJson(res,health());

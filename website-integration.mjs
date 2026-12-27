@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import {derive,visibleGear,talentPoints,displayTitle} from './progression.mjs';
 import {titleUnlocked,specPoints} from './mastery.mjs';
+import {ITEMS} from './catalog.mjs';
 import {QUESTS} from './exploration.mjs';
 const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -46,12 +47,19 @@ export function createWebsiteIntegration({db,players,save,body,authenticate,heal
    stats:Object.fromEntries(['atk','armor','hp','mp','crit'].map(k=>[k,Number.isFinite(stats[k])?stats[k]:0])),titles,quests};
  }
  return async function handle(req,res){
-  if(!['/website-code','/website-revoke','/website-claim','/website-character','/website-metrics'].includes(req.url))return false;
+  if(!['/website-code','/website-revoke','/website-claim','/website-character','/website-metrics','/website-services','/website-mail-deliver','/website-inbox','/website-mail-delete'].includes(req.url))return false;
   if(req.method!=='POST'){json(res,405,{ok:false,message:'Method not allowed.'});return true;}
   if(!secret()){json(res,503,{ok:false,message:'Companion integration is not configured.'});return true;}
-  if(req.url==='/website-code'||req.url==='/website-revoke'){
+  if(['/website-code','/website-revoke','/website-inbox','/website-mail-delete'].includes(req.url)){
    const s=authenticate(req);if(!s){json(res,401,{ok:false,message:'Session expired. Sign in again.'});return true;}
    const b=await body(req);if(b.protocol!==1){json(res,409,{ok:false,message:'Version mismatch.'});return true;}
+   if(req.url==='/website-inbox'||req.url==='/website-mail-delete'){
+    const a=db.accounts[s.user];if(req.url==='/website-mail-delete'){
+     if(!hex(b.id,64)){json(res,400,{ok:false,message:'Invalid mail ID.'});return true;}
+     const old=a.websiteMail||[];const next=old.filter(m=>m.id!==b.id);if(next.length!==old.length){a.websiteMail=next;try{save();}catch(e){a.websiteMail=old;throw e;}}
+    }
+    json(res,200,{ok:true,mail:(a.websiteMail||[]).slice().reverse().slice(0,30)});return true;
+   }
    if(req.url==='/website-code'){const {status,...data}=issue(s.user);json(res,status,{ok:status===200,...data});return true;}
    const a=db.accounts[s.user];clearCodes(s.user);if(a.websiteLinkId){ids.delete(a.websiteLinkId);delete a.websiteLinkId;save();}
    json(res,200,{ok:true});return true;
@@ -63,6 +71,26 @@ export function createWebsiteIntegration({db,players,save,body,authenticate,heal
    const key=digest(b.code),v=codes.get(key);codes.delete(key);
    if(!v||!accountFor(v.id)){json(res,410,{ok:false,message:'Invalid or expired link code.'});return true;}
    json(res,200,{ok:true,link_id:v.id});return true;
+  }
+  if(req.url==='/website-services'||req.url==='/website-mail-deliver'){
+   const pair=hex(b.link_id,64)&&accountFor(b.link_id);
+   if(!pair){json(res,404,{ok:false,message:'Game link unavailable.'});return true;}
+   const a=pair.a;
+   if(req.url==='/website-mail-deliver'){
+    if(!hex(b.id,64)||typeof b.sender!=='string'||! /^[A-Za-z0-9_]{3,24}$/.test(b.sender)||typeof b.text!=='string'||!b.text.trim()||b.text.length>400){json(res,400,{ok:false,message:'Invalid mail.'});return true;}
+    a.websiteMail=Array.isArray(a.websiteMail)?a.websiteMail:[];
+    if(a.websiteMail.some(m=>m.id===b.id)){json(res,200,{ok:true});return true;}
+    if(a.websiteMail.length>=30){json(res,409,{ok:false,message:'Mailbox full.'});return true;}
+    a.websiteMail.push({id:b.id,sender:b.sender,text:b.text.replace(/\s+/g,' ').trim(),received:new Date(clock()).toISOString()});
+    try{save();}catch(e){a.websiteMail.pop();throw e;}
+    json(res,200,{ok:true});return true;
+   }
+   const characters=a.characters.slice(0,3).filter(c=>c&&/^[A-Za-z0-9_]{3,16}$/.test(c.name)&&int(c.level,1,200)&&int(c.job,0,5)).map(c=>{
+    const p=players.get(pair.user), row=profile(c,p?.c===c?p:null);
+    const inventory=Object.entries(c.rpg?.inventory||{}).filter(([id,n])=>ITEMS[Number(id)]&&int(n,1,1000000)).map(([id,count])=>({id:Number(id),count})).slice(0,1000);
+    return {...row,inventory};
+   });
+   json(res,200,{ok:true,release:health().release,characters,mail:(a.websiteMail||[]).slice().reverse().slice(0,30)});return true;
   }
   if(req.url==='/website-character'){
    const pair=hex(b.link_id,64)&&accountFor(b.link_id);

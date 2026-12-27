@@ -1,0 +1,25 @@
+GAIA STORY — OFFLINE RECOVERY
+=============================
+This is the existing v43 map and persistence release plus website companion services.
+Do not change the Railway volume, GAIA_DATA, invitation settings or secrets.
+Do not upload save data to Cloudflare or share it publicly.
+The existing persistence.mjs protects volume paths and makes hourly/startup
+backups. Keep a secure separate backup off the Railway volume.
+
+If a player character is missing:
+1. Stop the realm before taking final copies. Back up the CURRENT world.json
+   and the verified older backup to local private files. Do not overwrite
+   either file. Keep other accounts, current invites and passwords unchanged.
+2. On your PC, run:
+   node recover-character.mjs CURRENT_COPY.json BACKUP_COPY.json accountname CharacterName recovered-candidate.json
+   The tool copies exactly one missing character into an existing account's
+   free slot; original files unchanged. It refuses replacement, duplicates,
+   absent accounts or an invalid character. It never automatically deploys.
+3. Review and test a private copy of the candidate on an isolated LOCAL test
+   realm before any production use. No game traffic should be happening.
+4. Only after verifying, stop the live realm, make another current backup,
+   ensure current world did not change since candidate creation, replace
+   world.json with the verified candidate and start. If testing fails, restore
+   your securely preserved current copy. Never restore into a running server.
+5. Character recovery cannot recover progress if no verified backup exists.
+   Full-world restoration remains described in PERSISTENCE_SETUP.txt.
