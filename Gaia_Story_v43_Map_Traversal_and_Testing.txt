@@ -1,0 +1,61 @@
+GAIA STORY ALPHA 0.0.43
+SPACIOUS MAPS & TRAVERSAL POLISH
+
+MAPS
+* All 16 maps retain their v42 widths and existing regions. 503 climb
+  fixtures reduced to 187 (63% fewer). 519 footholds including the
+  ground reduced to 203. Routes use individually spaced broad ledges.
+* Climb connections between sequential ledges are separated by at
+  least 280 world pixels and positioned on both connected surfaces.
+* Route groups have ground clearance, distinct skylines and spacious
+  terraces. Upper wings remain reachable; beginner zones are simpler.
+* Ground entrance markers, less decorative clutter near climb routes,
+  adjusted tutorial markers, synchronized map/minimap terrain.
+* All existing 31 landmarks, 20 caches, 74 quests and 10 camps retain
+  their IDs. Discovery and passage coordinates are updated. Ground
+  enemy paths, bosses, rare hunts and training enemies remain; upper
+  encounter groups are redistributed to match the new terrain.
+
+MOVEMENT
+* Fixed 60Hz shared simulation; longer coyote and input buffer windows,
+  improved short/held jump arc, stronger air braking and acceleration.
+* Swept horizontal/vertical landing check for narrow edge crossings.
+* Deliberate sideways dismount (6 ticks), wider contextual climb reach,
+  pause on ladder or rope, sustained directional climb, jump exits.
+* Fresh jump prediction protected against stale vertical corrections.
+* Existing attack sounds, camera settings, menus, player titles, skill
+  system, tutorial sequence and website integration are retained.
+
+DEPLOYMENT
+See INSTALL.txt and PERSISTENCE_SETUP.txt. Keep the existing /data volume
+and GAIA_DATA=/data. Never reset world.json. Backup before deploying.
+The v42 persistence module is identical. Old elevated checkpoint IDs
+migrate to ground at the same zone and x; new platform IDs restore
+correctly. Both the server ZIP and new YYZ must be installed.
+
+VERIFICATION
+Executed local server regression suite (including persistent storage,
+accounts/admin, academy, quests, progression, inventory, combat,
+website bridge, real HTTP and WebSocket protocols), geometry and
+climb separation tests, and native GML motion-kernel extraction tests:
+11,520 identical client/server ticks, 374 bidirectional climb checks,
+15/30/60/120 FPS simulation, stable buffered landing, camera bounds,
+and exact authoritative client/server map and POI data.
+Real local HTTP tests verify old layout migration, new upper checkpoint
+persistence and rejection of mismatched layouts.
+No GameMaker IDE/native Windows executable or live Railway deployment
+was available in this workspace. Actual visual feel and playtesting
+remain to be confirmed in your GameMaker build.
+
+PLAYTEST CHECKLIST
+[ ] Existing login, characters, level, gold, inventory and quest progress.
+[ ] /health reports the existing persistent volume and v43.
+[ ] New character: move, jump, climb first ladder, walk to separate rope.
+[ ] Tap/hold jump, sprint-to-jump, change direction midair.
+[ ] Jump before landing, jump just after walking off a ledge.
+[ ] Drop through an upper platform with Down+Jump.
+[ ] W/S climbs; release key to pause; diagonal movement remains attached;
+    briefly tap sideways vs intentionally hold sideways; jump away.
+[ ] Climb upper map wings, open caches, use the return passages.
+[ ] Minimap and atlas agree with actual terrain.
+[ ] Log out on a new ledge and log in; check account after a redeploy.

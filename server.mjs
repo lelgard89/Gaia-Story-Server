@@ -47,9 +47,9 @@ function checkpoint(p){
  const old=p.c.position,zone=rest?rest.zone:zoneOf(p),world=ZONES[zone].name;
  const f=!rest&&p.explore&&Number.isInteger(p.foot)&&p.foot>0?MAPS[zone].platforms[p.foot]:null;
  const foot=f&&x>=f[0]&&x<=f[1]&&Math.abs(p.y-f[2])<1?p.foot:0;
- if(!old||old.world!==world||old.x!==x||old.dir!==dir||(old.foot??0)!==foot){
+ if(!old||old.world!==world||old.x!==x||old.dir!==dir||(old.foot??0)!==foot||old.layoutVersion!==EXPLORE_VERSION){
   // Save only validated server-authored footholds; never resume in an old jump/rope.
-  p.c.position={world,x,dir,...(foot>0?{foot}:{})};dirty=true;
+  p.c.position={world,x,dir,layoutVersion:EXPLORE_VERSION,...(foot>0?{foot}:{})};dirty=true;
  }
 }
 function checkpointAll(){for(const p of players.values())checkpoint(p);}
@@ -96,15 +96,15 @@ async function body(req){
 }
 const validArray=(v,limits)=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=limits[i]);
 function health(){
- return {ok:true,release:'0.0.42',persistenceVersion:1,storageMode:store.mode,polishVersion:2,motionVersion:MOTION_VERSION,mapExpansionVersion:1,websiteIntegration:1,websiteBridgeConfigured:/^[a-f0-9]{64}$/.test(process.env.GAME_BRIDGE_TOKEN||""),skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
+ return {ok:true,release:'0.0.43',persistenceVersion:1,storageMode:store.mode,polishVersion:2,motionVersion:MOTION_VERSION,mapExpansionVersion:2,websiteIntegration:1,websiteBridgeConfigured:/^[a-f0-9]{64}$/.test(process.env.GAME_BRIDGE_TOKEN||""),skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
   population:players.size,capacity:LIMIT,connections:peers.size,maintenance:maintenance||closing,
   maintenanceMessage:maintenance||closing?(closing?'Realm restarting. Please reconnect shortly.':MAINTENANCE_MESSAGE):'',uptimeSeconds:Math.floor(process.uptime())};
 }
 function rosterFrame(p,now){
  return {id:p.user,...envelope(p.c,db.accounts[p.user]),
-   x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,dir:p.dir,moving:p.motionVersion===1?Math.abs(p.vx)>15&&p.climb<0:p.move!==0&&!(p.climb>=0&&p.vertical),move:p.climb>=0&&p.vertical?0:p.move,
+   x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,dir:p.dir,moving:p.motionVersion===MOTION_VERSION?Math.abs(p.vx)>15&&p.climb<0:p.move!==0&&!(p.climb>=0&&p.vertical),move:p.climb>=0&&p.vertical?0:p.move,
    vy:Math.round(p.vy*10)/10,ack:p.lastSeq,motionRev:p.motionRev,foot:p.foot??0,climb:p.climb??-1,vertical:p.vertical||0,grounded:(p.explore?p.foot>=0:p.y>=GROUND&&p.vy===0),
-   ...(p.motionVersion===1?motionFrame(p):{}),...combatSystem.playerFrame(p,now)};
+   ...(p.motionVersion===MOTION_VERSION?motionFrame(p):{}),...combatSystem.playerFrame(p,now)};
 }
 function snapshot(user,shared=null){
  const now=shared?.now??Date.now(),self=players.get(user),zone=zoneOf(self),map=ZONES[zone];
@@ -116,9 +116,10 @@ function snapshot(user,shared=null){
 function enter(user,c,slot,expanded,explore,motionVersion){
  const pos=c.position,zone=expanded?(tutorialActive(c)?academyZone(c):Math.max(0,ZONES.findIndex(z=>z.name===pos?.world))):0,valid=pos&&pos.world===ZONES[zone].name&&Number.isFinite(pos.x);
  const p=combatSystem.init({user,c,slot,zone,expanded,explore,interest:explore,x:valid?clamp(pos.x,30,(expanded?ZONES[zone].width:2600)-30):320,y:GROUND,vy:0,dir:valid&&pos.dir===-1?-1:1,move:0,hp:100,last:Date.now(),lastPoll:0,attackUntil:0,attackAt:0,chatAt:0,lastSeq:-1,motionRev:0});
- const f=explore&&valid&&Number.isInteger(pos.foot)&&pos.foot>0?MAPS[zone].platforms[pos.foot]:null;
+ const f=explore&&valid&&pos.layoutVersion===EXPLORE_VERSION&&Number.isInteger(pos.foot)&&pos.foot>0?MAPS[zone].platforms[pos.foot]:null;
  if(f&&p.x>=f[0]&&p.x<=f[1]){p.foot=pos.foot;p.y=f[2];}
  p.motionVersion=explore&&motionVersion===MOTION_VERSION?MOTION_VERSION:0;resetMotion(p);
+ if(expanded)checkpoint(p);
  return p;
 }
 function ensurePlayer(user,slot,resume,expanded=false,explore=false,motionVersion=0){
@@ -146,7 +147,7 @@ function applyPulse(p,b,isWS=false){
  if(!isWS)p.lastPoll=now;
  p.last=now;p.lastSeq=b.seq;p.move=p.dead?0:b.move;p.vertical=p.dead||!p.explore?0:(b.vertical||0);if(p.move)p.dir=p.move;
  let jumped=false;
- if(p.motionVersion===1)motionInput(p,b);
+ if(p.motionVersion===MOTION_VERSION)motionInput(p,b);
  else {jumped=!!(b.jump&&jump(p));if(jumped)tutorialMotion(p,0,true,null,save,checkpoint);}
  combatSystem.apply(p,b,now);
  if(typeof b.chat==='string'&&now>=p.chatAt){
@@ -242,7 +243,7 @@ const server=http.createServer(async(req,res)=>{
    return sendJson(res,{ok:true,characters:a.characters.map(c=>envelope(c,a))});
   }
   if(req.url==='/join'||req.url==='/resume'){
-   if((b.worldVersion!==undefined||b.explorationVersion!==undefined)&&(b.worldVersion!==WORLD_VERSION||b.explorationVersion!==EXPLORE_VERSION))return deny(res,'Update both Gaia Story and the Railway realm to v0.0.42.',409);
+   if((b.worldVersion!==undefined||b.explorationVersion!==undefined)&&(b.worldVersion!==WORLD_VERSION||b.explorationVersion!==EXPLORE_VERSION))return deny(res,'Update both Gaia Story and the Railway realm to v0.0.43.',409);
    const entry=ensurePlayer(s.user,b.slot,req.url==='/resume',b.worldVersion===WORLD_VERSION,b.explorationVersion===EXPLORE_VERSION,b.motionVersion);if(!entry.ok)return deny(res,entry.message,entry.status);
    return sendJson(res,{...snapshot(s.user),resumed:entry.resumed,websocket:true});
   }
@@ -305,7 +306,7 @@ wss.on('connection',ws=>{
     if(b.type!=='auth'){ws.close(4003,'Authentication required');return;}
     const session=sessionForToken(b.token);
     if(!session){sendWS(ws,{type:'error',ok:false,code:'session_expired',message:'Session expired. Sign in again.'});ws.close(4001,'Session expired');return;}
-    if((b.worldVersion!==undefined||b.explorationVersion!==undefined)&&(b.worldVersion!==WORLD_VERSION||b.explorationVersion!==EXPLORE_VERSION)){sendWS(ws,{type:'error',ok:false,code:'join_failed',message:'Update to Gaia Story v0.0.42.'});ws.close(4003,'Update required');return;}
+    if((b.worldVersion!==undefined||b.explorationVersion!==undefined)&&(b.worldVersion!==WORLD_VERSION||b.explorationVersion!==EXPLORE_VERSION)){sendWS(ws,{type:'error',ok:false,code:'join_failed',message:'Update to Gaia Story v0.0.43.'});ws.close(4003,'Update required');return;}
     const entry=ensurePlayer(session.user,b.slot,true,b.worldVersion===WORLD_VERSION,b.explorationVersion===EXPLORE_VERSION,b.motionVersion);
     if(!entry.ok){sendWS(ws,{type:'error',ok:false,code:'join_failed',message:entry.message});ws.close(4003,'Cannot join');return;}
     closePeer(session.user,1000,'Connection replaced');ws.user=session.user;ws.key=session.key;peers.set(ws.user,ws);clearTimeout(authTimer);
@@ -331,7 +332,7 @@ function simulate(now,dt){
   if(!combatSystem.tickPlayer(p,now,dt))continue;
   const oldX=p.x,climber=p.climb>=0?mapFor(p).climbers[p.climb]:null;
   let jumped=false;
-  if(p.motionVersion===1){jumped=motionTick(p,mapFor(p),p.move,p.vertical,p.jumpHeld)===1;}
+  if(p.motionVersion===MOTION_VERSION){jumped=motionTick(p,mapFor(p),p.move,p.vertical,p.jumpHeld)===1;}
   else {p.x=clamp(p.x+(p.climb>=0&&p.vertical?0:p.move)*MOVE_SPEED*dt,30,widthOf(p)-30);physicsStep(p,dt);}
   tutorialMotion(p,p.x-oldX,jumped,climber,save,checkpoint);tickDiscovery(p,save,checkpoint);
  }
@@ -361,7 +362,7 @@ setInterval(()=>{
 },10000).unref();
 setInterval(()=>console.log('Gaia realm:',JSON.stringify({population:players.size,connections:peers.size,capacity:LIMIT,uptimeSeconds:Math.floor(process.uptime())})),60000).unref();
 setInterval(()=>{try{checkpointAll();if(dirty)save();store.backup();}catch(e){console.error("Backup failed:",e.message);}},3600000).unref();
-server.listen(PORT,HOST,()=>console.log('Gaia Story Alpha v0.0.42 Movement & Gameplay Polish (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
+server.listen(PORT,HOST,()=>console.log('Gaia Story Alpha v0.0.43 Movement & Gameplay Polish (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
 function shutdown(){
  if(closing)return;closing=true;checkpointAll();if(dirty)save();
  for(const ws of wss.clients){sendWS(ws,{type:'maintenance',message:'Realm restarting. Please reconnect shortly.'});try{ws.close(1012,'Realm restarting');}catch{ws.terminate();}}

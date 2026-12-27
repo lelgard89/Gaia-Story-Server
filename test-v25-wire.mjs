@@ -10,12 +10,12 @@ let srv,ws;
 async function start(){srv=spawn(process.execPath,[new URL('./server.mjs',import.meta.url).pathname],{env:{...process.env,HOST:'127.0.0.1',PORT:String(port),GAIA_DATA:data},stdio:['ignore','ignore','inherit']});for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok)return}catch{}await sleep(50)}throw Error('startup failed');}
 async function stop(){if(ws){ws.terminate();ws=undefined;}if(srv){const done=new Promise(r=>srv.once('exit',r));srv.kill();await done;srv=undefined;}}
 async function post(route,b,token=''){const r=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({protocol:1,...b})});return {status:r.status,...await r.json()};}
-const version={worldVersion:5,explorationVersion:6};
+const version={worldVersion:5,explorationVersion:7};
 const frames=[];
 async function wait(pred,timeout=4000){const start=Date.now();while(Date.now()-start<timeout){const i=frames.findIndex(pred);if(i>=0)return frames.splice(i,1)[0];await sleep(10);}throw Error('frame timeout');}
 try{
  await start();
- let h=await(await fetch(base+'/health')).json();assert.equal(h.worldVersion,5);assert.equal(h.explorationVersion,6);
+ let h=await(await fetch(base+'/health')).json();assert.equal(h.worldVersion,5);assert.equal(h.explorationVersion,7);
  let login=await post('/login',{user:'tester',password:pw,remember:true});assert.ok(login.ok);
  const token=login.token;
  assert.equal((await post('/join',{slot:0,worldVersion:1,explorationVersion:1},token)).status,409);assert.equal((await post('/join',{slot:0,worldVersion:5,explorationVersion:5},token)).status,409);

@@ -1,36 +1,33 @@
-GAIA STORY MULTIPLAYER SERVER v0.0.42 — INSTALLATION
+GAIA STORY MULTIPLAYER SERVER v0.0.43 — INSTALLATION
 ==================================================
-Use together with Alpha v0.0.42 GameMaker YYZ.
-The v42 exploration protocol is 6 (worldVersion 5, network 3).
-Clients using pre-v40 exploration protocol 5 are rejected.
-The v40/v41 clients remain geometry-compatible using legacy motion.
-The v42 client negotiates motionVersion 1 for enhanced movement.
+Use with Gaia_Story_Alpha_v43.yyz. The redesigned layout requires
+worldVersion 5, explorationVersion 7, motionVersion 2, network 3.
+Previous exploration layouts are rejected to prevent invisible collisions.
 
-1. Back up your existing Railway persistent world.json. Keep your
-   existing environment variables, Railway service, domain, volume,
-   and GAIA_DATA configuration. Do not reset or replace the database.
-2. Extract this server ZIP into your existing server repository.
-   Update matching files in one commit on the branch Railway deploys.
-   No account database, credentials or node_modules are included.
-3. Let Railway redeploy the existing service (npm start / node server.mjs).
-4. Check /health for release 0.0.42, mapExpansionVersion 1, motionVersion 1,
-   skillRulesVersion 3, combatVersion 2, worldVersion 5,
-   explorationVersion 6, network 3, regions 16, websiteIntegration 1.
-   For account linking, confirm websiteBridgeConfigured true.
-5. Import the new YYZ as a separate GameMaker project and launch.
-   Reuse your existing realm URL and login. Test enhanced tap/held jumps, Down+Jump, ladder/rope movement, a new Wanderer and
-   an existing character.
+IMPORTANT: THIS IS AN UPDATE, NOT A NEW WORLD.
+1. Back up your existing Railway world.json securely, outside the
+   service if possible. Retain your existing /data volume and GAIA_DATA=/data.
+   Never delete the volume, create a new world, change service or replace
+   your accounts database. Keep all other environment variables/secrets.
+   Do not set GAIA_ALLOW_NEW_WORLD=1 to bypass missing account data.
+2. Extract this ZIP over your existing server repository; update the
+   matching files and commit to the branch Railway deploys.
+   No world.json, credentials, account backups or node_modules are included.
+3. Redeploy the existing service. Use the existing npm start command.
+4. Check /health: release 0.0.43, persistenceVersion 1,
+   storageMode railway-volume, explorationVersion 7, motionVersion 2,
+   mapExpansionVersion 2, regions 16, websiteIntegration 1.
+   If the persistent volume is missing, stop and resolve the storage problem.
+5. Import the new YYZ into GameMaker as a separate project. Use your
+   same realm URL and login. Test the accounts and traversal checklist.
 
 SAVE COMPATIBILITY
-Existing region IDs, item IDs, class and skill rules, quests, NPCs,
-old platform IDs, old climbs and coordinates remain unchanged.
-The ground extends east and the normal eastern portals move to the
-new far edge; Lumenbrook's Greenleaf branch remains at x=3200.
-New landmarks and one-time caches append to old save arrays.
-Stable server-validated upper footholds save and restore on rejoin.
-Older or invalid foothold data returns to ground. Mid-air/rope saves
-do not resume in mid-air. No database reset. Website linking additionally requires a matching
-GAME_BRIDGE_TOKEN secret on Railway and Website 4.0; retain your current
-secret if already configured. See WEBSITE_COMPANION_INSTALL.txt.
-
-Local verification: npm ci; npm test (Node.js 20+).
+All account, character, item, skill, class, region, quest, cache and
+landmark IDs remain. Platform/ladder positions have been redesigned.
+Old saved positions migrate once to safe ground at the same horizontal
+location and zone. New valid upper footholds save and restore after
+rejoining. Unfinished academy lessons and discovery flags are preserved.
+The exact v42 persistence module remains: atomic saves, hourly/startup
+backups and startup refusal if the existing persistent world is missing.
+Website linking still requires the existing GAME_BRIDGE_TOKEN secret.
+See PERSISTENCE_SETUP.txt for backup/restore details.

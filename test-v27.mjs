@@ -61,10 +61,10 @@ for(const [zone,m] of MAPS.entries()){
  p.move=0;p.vertical=0;const y=p.y;physicsStep(p,1/60);assert.equal(p.y,y);assert.equal(p.climb,0);
  p.vertical=-1;assert.ok(jump(p));assert.equal(p.climb,-1);
 }
-const rare=combat.enemies.filter(x=>x.rare);assert.equal(rare.length,9);assert.equal(combat.enemies.filter(e=>!e.dummy).length,495);
+const rare=combat.enemies.filter(x=>x.rare);assert.equal(rare.length,9);assert.equal(combat.enemies.filter(e=>!e.dummy).length,409);
 assert.equal(new Set(rare.map(e=>e.name)).size,9);
 const caster=rare.find(e=>e.pattern==='caster');const target=add('castertest',1,30,caster.zone);target.x=caster.x-100;target.y=544;
 now+=10000;combat.tickEnemies(now,1/60);assert.equal(caster.state,'windup');assert.equal(caster.radius,155);
 const hp=target.hp;target.x=caster.x-175;combat.tickEnemies(now+800,1/60);assert.equal(target.hp,hp); // Dodge the telegraph.
 target.x=caster.x-100;combat.tickEnemies(now+3500,1/60);assert.equal(caster.state,'windup');combat.tickEnemies(now+4400,1/60);assert.ok(target.hp<hp);
-console.log('PASS: ten Chronicle chapters and caches, nine guarded rare hunts, one-time rewards, bidirectional unlocked passages, ladder docking/hold/jump, 495 enemy encounters and dodgeable rare attack patterns.');
+console.log('PASS: ten Chronicle chapters and caches, nine guarded rare hunts, one-time rewards, bidirectional unlocked passages, ladder docking/hold/jump, 409 enemy encounters and dodgeable rare attack patterns.');

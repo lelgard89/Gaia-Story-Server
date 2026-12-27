@@ -3,7 +3,8 @@ import {resetMotion} from "./motion.mjs";
 // All coordinates are world-space feet positions. Platforms are one-way.
 import {ZONES,MAP_NAMES,TUTORIAL_ZONE,STARTER_ZONES,isStarterZone,ORIGINAL_WIDTHS} from "./world.mjs";
 export {MAP_NAMES};
-export const EXPLORE_VERSION=6;
+export const EXPLORE_VERSION=7;
+import {redesignMaps} from "./layout.mjs";
 const WIDTHS=ORIGINAL_WIDTHS;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const MAPS=WIDTHS.map((width,zone)=>{
@@ -233,6 +234,7 @@ for(const [z,m] of MAPS.entries()){
   CACHES.push(cache);SHORTCUTS.push({id:cache.id,zone:z,cache:cache.id,x:old+110,highX:x-65,y:f[2],foot:summit,name:WING_NAMES[z]+' return passage'});
  }
 }
+redesignMaps(MAPS,LANDMARKS,CACHES,SHORTCUTS,CAMPS,NPCS);
 export const zoneIndex=p=>MAPS[p.zone]?p.zone:0;
 export const mapFor=p=>MAPS[zoneIndex(p)];
 export function tutorialActive(c){return c.tutorial?.status==='active';}

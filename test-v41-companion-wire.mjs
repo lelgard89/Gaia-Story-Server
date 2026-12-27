@@ -7,7 +7,7 @@ const m=MAPS[0],f=m.platforms[m.wingFoot];
 const accounts={};
 for(const [user,name] of [['alice','SummitHero'],['bob','OtherHero']]){
  const salt=crypto.randomBytes(16).toString('hex'),hash=crypto.scryptSync(password,salt,64).toString('hex');
- accounts[user]={salt,hash,characters:[{name,job:1,look:[0,0,0,0,0,0],extra:[0,0,0,0,0,0,0],level:25,xp:0,gold:101234,position:{world:ZONES[0].name,x:Math.round((f[0]+f[1])/2),dir:1,foot:m.wingFoot},tutorial:{status:'graduated'}}]};
+ accounts[user]={salt,hash,characters:[{name,job:1,look:[0,0,0,0,0,0],extra:[0,0,0,0,0,0,0],level:25,xp:0,gold:101234,position:{world:ZONES[0].name,x:Math.round((f[0]+f[1])/2),dir:1,foot:m.wingFoot,layoutVersion:7},tutorial:{status:'graduated'}}]};
 }
 fs.writeFileSync(path.join(temp,'world.json'),JSON.stringify({accounts,usedInvites:[]}));
 const srv=spawn(process.execPath,[new URL('./server.mjs',import.meta.url).pathname],{env:{...process.env,HOST:'127.0.0.1',PORT:'18801',GAIA_DATA:temp,GAME_BRIDGE_TOKEN:secret,GAIA_PUBLIC_CHARACTERS:'SummitHero',GAIA_PUBLIC_EQUIPMENT:'SummitHero'},stdio:['ignore','ignore','inherit']});
@@ -15,11 +15,11 @@ const originalFetch=globalThis.fetch;
 async function call(route,b={},token,status=200){const r=await originalFetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({protocol:1,...b})});const d=await r.json();assert.equal(r.status,status,route+' '+JSON.stringify(d));return d;}
 try{
  let h;for(let i=0;i<100;i++){try{h=await (await originalFetch(base+'/health')).json();if(h.ok)break;}catch{}await sleep(50);}
- assert.equal(h.release,'0.0.42');assert.equal(h.explorationVersion,6);assert.equal(h.mapExpansionVersion,1);assert.equal(h.websiteIntegration,1);assert.equal(h.websiteBridgeConfigured,true);assert.ok(!JSON.stringify(h).includes(secret));
+ assert.equal(h.release,'0.0.43');assert.equal(h.explorationVersion,7);assert.equal(h.mapExpansionVersion,2);assert.equal(h.websiteIntegration,1);assert.equal(h.websiteBridgeConfigured,true);assert.ok(!JSON.stringify(h).includes(secret));
  const token=(await call('/login',{user:'alice',password})).token;assert.match(token,/^[a-f0-9]{64}$/);
  const bob=(await call('/login',{user:'bob',password})).token;
  await call('/join',{slot:0,worldVersion:5,explorationVersion:5},token,409);
- const j=await call('/join',{slot:0,worldVersion:5,explorationVersion:6},token);assert.equal(j.zoneWidth,m.width);assert.equal(j.players.find(p=>p.id===j.self).foot,m.wingFoot);
+ const j=await call('/join',{slot:0,worldVersion:5,explorationVersion:7},token);assert.equal(j.zoneWidth,m.width);assert.equal(j.players.find(p=>p.id===j.self).foot,m.wingFoot);
  await call('/website-code',{},null,401);await call('/website-metrics',{},token,401);
  const code=(await call('/website-code',{},token)).code;assert.match(code,/^[a-f0-9]{32}$/);
  const other=(await call('/website-code',{},bob)).code;
@@ -27,9 +27,9 @@ try{
  await call('/website-claim',{code},token,401);
  const id=(await call('/website-claim',{code},secret)).link_id;
  await call('/website-claim',{code},secret,410);
- const linked=await call('/website-character',{link_id:id},secret);assert.equal(linked.release,'0.0.42');assert.equal(linked.characters[0].name,'SummitHero');assert.equal(linked.characters[0].online,true);assert.equal(linked.characters[0].level,25);assert.equal(linked.characters[0].gear.length,12);
+ const linked=await call('/website-character',{link_id:id},secret);assert.equal(linked.release,'0.0.43');assert.equal(linked.characters[0].name,'SummitHero');assert.equal(linked.characters[0].online,true);assert.equal(linked.characters[0].level,25);assert.equal(linked.characters[0].gear.length,12);
  assert.ok(!JSON.stringify(linked).includes('101234'));assert.ok(!JSON.stringify(linked).includes('alice'));assert.ok(!JSON.stringify(linked).includes('OtherHero'));assert.ok(!JSON.stringify(linked).includes('position'));
- const metrics=await call('/website-metrics',{},secret);assert.equal(metrics.release,'0.0.42');assert.equal(metrics.population,1);assert.equal(metrics.classes[1],1);
+ const metrics=await call('/website-metrics',{},secret);assert.equal(metrics.release,'0.0.43');assert.equal(metrics.population,1);assert.equal(metrics.classes[1],1);
  const pub=await originalFetch(base+'/website-public',{headers:{Authorization:'Bearer '+secret}});assert.equal(pub.status,200);assert.deepEqual((await pub.json()).characters.map(c=>c.name),['SummitHero']);
  await call('/website-character',{link_id:id},bob,401);
  await call('/website-revoke',{},token);await call('/website-character',{link_id:id},secret,404);

@@ -9,12 +9,12 @@ function add(user,job=1,level=25,zone=0,x=320,explore=true){
  const p=combat.init({user,slot:0,zone,expanded:true,explore,x,y:544,vy:0,dir:1,move:0,motionRev:0,c:{name:user,job,level,xp:0,gold:0}});players.set(user,p);return p;
 }
 function action(p,action,id=0){now+=500;combat.apply(p,{rpg:{action,id}},now);}
-const p=add('hero'),map=MAPS[0],f=map.platforms[1],cl=map.climbers[0];
-p.x=f[0]+50;assert.ok(jump(p));let y=544;for(let i=0;i<60;i++){physicsStep(p,1/60);y=Math.min(y,p.y);}assert.ok(y<460);assert.equal(p.y,f[2]);assert.equal(p.foot,1);
+const p=add('hero'),map=MAPS[0],f=map.platforms[map.routes[1].feet[0]],cl=map.climbers[0];
+p.x=f[0]+50;assert.ok(jump(p));let y=544;for(let i=0;i<60;i++){physicsStep(p,1/60);y=Math.min(y,p.y);}assert.ok(y<455);assert.equal(p.y,f[2]);assert.equal(p.foot,map.routes[1].feet[0]);
 p.x=f[1]+10;for(let i=0;i<60;i++)physicsStep(p,1/60);assert.equal(p.y,544);assert.equal(p.foot,0);
-p.x=cl.x;p.vertical=-1;for(let i=0;i<50;i++)physicsStep(p,1/60);assert.equal(p.y,cl.top);assert.equal(p.foot,cl.topId);
-p.vertical=1;for(let i=0;i<50;i++)physicsStep(p,1/60);assert.equal(p.y,544);assert.equal(p.foot,0);p.vertical=0;
-const rope=map.climbers[1];p.x=rope.x;p.y=rope.bottom;p.foot=rope.bottomId;p.vertical=-1;for(let i=0;i<50;i++)physicsStep(p,1/60);assert.equal(p.y,rope.top);assert.equal(p.foot,rope.topId);
+p.x=cl.x;p.vertical=-1;for(let i=0;i<90;i++)physicsStep(p,1/60);assert.equal(p.y,cl.top);assert.equal(p.foot,cl.topId);
+p.vertical=1;for(let i=0;i<90;i++)physicsStep(p,1/60);assert.equal(p.y,544);assert.equal(p.foot,0);p.vertical=0;
+const rope=map.climbers[1];p.x=rope.x;p.y=rope.bottom;p.foot=rope.bottomId;p.vertical=-1;for(let i=0;i<90;i++)physicsStep(p,1/60);assert.equal(p.y,rope.top);assert.equal(p.foot,rope.topId);
 console.log('PASS: authoritative one-way landing, walking off ledges, climbing ladders and ropes, descending.');
 p.x=320;p.y=544;p.foot=0;p.vertical=0;assert.ok(tickDiscovery(p,()=>saves++,()=>{}));assert.equal(p.c.exploration.discovered[0],true);assert.equal(tickDiscovery(p,()=>saves++,()=>{}),false);
 action(p,'fast',3);assert.equal(p.zone,0);action(p,'questAccept',0);assert.equal(p.c.exploration.quests[0].state,0);

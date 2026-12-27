@@ -42,7 +42,7 @@ const mid=spawn(ground,cl.x-14);mid.y=(cl.top+cl.bottom)/2;mid.foot=-1;mid.vy=10
 console.log('PASS: pause on ladder, directional leap, mid-air grab with deliberate W/S, regrab lock.');
 import {createCombat} from './combat.mjs';
 const players=new Map(),combat=createCombat({players,save:()=>{},checkpoint:()=>{},random:()=>.99});
-const hero=combat.init({user:'buffer',slot:0,c:{name:'Buffer',job:1,level:1,xp:0,gold:0},x:720,y:544,dir:1,move:0,vy:0,motionRev:0,attackAt:0,attackUntil:0,last:100000,motionVersion:1});
+const hero=combat.init({user:'buffer',slot:0,c:{name:'Buffer',job:1,level:1,xp:0,gold:0},x:720,y:544,dir:1,move:0,vy:0,motionRev:0,attackAt:0,attackUntil:0,last:100000,motionVersion:2});
 players.set(hero.user,hero);const enemy=combat.enemies[0];enemy.hp=enemy.maxhp=9999;
 combat.apply(hero,{attack:true},100000);const after=enemy.hp;assert.equal(hero.attackAt,100500);
 combat.apply(hero,{attack:true},100370);assert.ok(hero.basicQueuedUntil>100500);

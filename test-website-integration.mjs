@@ -6,7 +6,7 @@ ensureProgress(c);
 const db={accounts:{alice:{salt:'sensitive',hash:'private_hash',characters:[c]},bob:{characters:[]},blocked:{disabled:true,characters:[]}}};
 const players=new Map([['alice',{c}]]);
 let saves=0,t=Date.now();const secret='ab'.repeat(32),env={GAME_BRIDGE_TOKEN:secret};
-const handle=createWebsiteIntegration({db,players,save:()=>saves++,body:async r=>r.b,authenticate:r=>r.headers.authorization==='Bearer gamer-alice'?{user:'alice'}:null,health:()=>({release:'0.0.42',population:1,capacity:25,uptimeSeconds:123,maintenance:false,regions:16,protocol:1,network:3,skillRulesVersion:3}),env,clock:()=>t});
+const handle=createWebsiteIntegration({db,players,save:()=>saves++,body:async r=>r.b,authenticate:r=>r.headers.authorization==='Bearer gamer-alice'?{user:'alice'}:null,health:()=>({release:'0.0.43',population:1,capacity:25,uptimeSeconds:123,maintenance:false,regions:16,protocol:1,network:3,skillRulesVersion:3}),env,clock:()=>t});
 let checks=0;async function call(route,b={},token=secret,status=200,method='POST'){
  let code,data;
  const ok=await handle({url:route,method,headers:{authorization:token?'Bearer '+token:undefined},b},{writeHead(s,h){code=s;assert.equal(h['Cache-Control'],'no-store');},end(raw){data=JSON.parse(raw)}});
@@ -25,7 +25,7 @@ assert.match(linked.link_id,/^[a-f0-9]{64}$/);
 await call('/website-claim',{code:issued.code},secret,410);
 const before=JSON.stringify(db);
 const d=await call('/website-character',{link_id:linked.link_id});
-assert.equal(JSON.stringify(db),before);assert.equal(d.release,'0.0.42');assert.equal(d.characters[0].name,'Hero');assert.equal(d.characters[0].online,true);assert.equal(d.characters[0].quests[0].state,2);assert.ok(!JSON.stringify(d).includes('private_hash'));assert.ok(!JSON.stringify(d).includes('9876'));assert.ok(!JSON.stringify(d).includes('alice'));
+assert.equal(JSON.stringify(db),before);assert.equal(d.release,'0.0.43');assert.equal(d.characters[0].name,'Hero');assert.equal(d.characters[0].online,true);assert.equal(d.characters[0].quests[0].state,2);assert.ok(!JSON.stringify(d).includes('private_hash'));assert.ok(!JSON.stringify(d).includes('9876'));assert.ok(!JSON.stringify(d).includes('alice'));
 await call('/website-character',{link_id:linked.link_id},'ff'.repeat(32),401);
 await call('/website-character',{link_id:'ff'.repeat(32)},secret,404);
 const m=await call('/website-metrics');assert.equal(m.classes[1],1);assert.equal(m.uptimeSeconds,123);assert.ok(!JSON.stringify(m).includes('Hero'));

@@ -16,7 +16,7 @@ for(let i=0;i<31;i++){p.x+=5;physicsStep(p,1/60);tutorialMotion(p,5,false,null,(
 assert.ok(jump(p));tutorialMotion(p,0,true,null,()=>{},()=>{});
 for(const cl of MAPS[11].climbers.slice(0,2)){
  p.x=cl.x;p.y=cl.bottom;p.foot=cl.bottomId;p.vertical=-1;p.vy=0;p.climb=-1;p.climbLock=0;
- for(let i=0;i<60;i++){const c=p.climb>=0?MAPS[11].climbers[p.climb]:null;physicsStep(p,1/60);tutorialMotion(p,0,false,c,()=>{},()=>{});}
+ for(let i=0;i<90;i++){const c=p.climb>=0?MAPS[11].climbers[p.climb]:null;physicsStep(p,1/60);tutorialMotion(p,0,false,c,()=>{},()=>{});}
  assert.equal(p.foot,cl.topId);
 }
 assert.equal(state().quests[66].count,4);finish(66);stage(2);assert.equal(p.c.rpg.ranks[0],1);

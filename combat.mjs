@@ -67,8 +67,8 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
  if(exploration){
   for(const [zone,map] of MAPS.entries()){
    if(zone===1||zone===5||zone>=11)continue;
-   for(let base=1;base<map.originalPlatformCount;base+=3){
-    const i=base+Math.floor((base-1)/3)%3,f=map.platforms[i],x=(f[0]+f[1])/2,level=[2,0,3,9,15][zone]??ZONES[zone].min+3,hp=zone===0?55:60+level*7;
+   for(const route of map.routes.filter(r=>!r.wing)){
+    const i=route.feet[(zone+route.feet[0])%route.feet.length],f=map.platforms[i],x=(f[0]+f[1])/2,level=[2,0,3,9,15][zone]??ZONES[zone].min+3,hp=zone===0?55:60+level*7;
     enemies.push({id:enemies.length+1,zone,species:2,name:['Canopy Dewflutter','Village Watcher','Reach Amberwing','Moonwillow Wisp','Prism Cavewing','','Fern Guardian','Spore Lookout','Quartz Guardian','Relic Keeper','Gloom Watcher'][zone],level,maxhp:hp,hp,damage:zone===0?5:6+level,speed:76,aggro:155,material:3,x,home:x,y:f[2],left:f[0]+12,right:f[1]-12,exploreOnly:true,elite:zone!==0,dir:1,state:'idle',target:null,windupUntil:0,strikeUntil:0,attackAt:0,hitUntil:0,slowUntil:0,respawn:0,ledger:new Map(),poison:[]});
    }
   }
@@ -275,7 +275,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   if(b.rpg&&b.rpg.action!=='none'&&p.expanded){if(applyExplore(p,b.rpg,now,{save,checkpoint,maxHP,maxMP}))return;applyRpg(p,b.rpg,now,{save,checkpoint,maxHP,maxMP});if(b.rpg.action==='travel'||b.rpg.action==='class')return;}
   if(b.skill!==undefined&&b.skill>=0){p.basicQueuedUntil=0;cast(p,b.skill,now);}
   else if(b.attack){
-   if(p.motionVersion===1&&Math.max(p.actionAt,p.attackAt)>now&&Math.max(p.actionAt,p.attackAt)-now<=160){p.basicQueuedUntil=now+165;p.basicQueuedRev=p.motionRev;}
+   if(p.motionVersion===2&&Math.max(p.actionAt,p.attackAt)>now&&Math.max(p.actionAt,p.attackAt)-now<=160){p.basicQueuedUntil=now+165;p.basicQueuedRev=p.motionRev;}
    else {p.basicQueuedUntil=0;basic(p,now);}
   }
   if(b.pickup)pickup(p,now);
@@ -285,7 +285,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   if(p.dead){
    if(now>=p.autoRespawnAt)respawn(p,now);else{p.move=0;return false;}
   }
-  if(p.motionVersion===1&&p.basicQueuedUntil){
+  if(p.motionVersion===2&&p.basicQueuedUntil){
    if(now>p.basicQueuedUntil||p.basicQueuedRev!==p.motionRev||now-p.last>1100||p.dead)p.basicQueuedUntil=0;
    else if(now>=p.actionAt&&now>=p.attackAt){p.basicQueuedUntil=0;basic(p,now);}
   }

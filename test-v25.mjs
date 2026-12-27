@@ -32,7 +32,7 @@ for(let n=0;n<65;n++)physicsStep(t,1/60);
 const ladder=MAPS[5].climbers[0],rope=MAPS[5].climbers[1];
 for(const c of [ladder,rope]){
  t.x=c.x;t.y=c.bottom;t.foot=c.bottomId;t.vertical=-1;t.vy=0;t.climb=-1;t.climbLock=0;
- for(let n=0;n<60;n++){const before=t.climb>=0?MAPS[5].climbers[t.climb]:null;physicsStep(t,1/60);tutorialMotion(t,0,false,before,()=>saves++,()=>{});}
+ for(let n=0;n<90;n++){const before=t.climb>=0?MAPS[5].climbers[t.climb]:null;physicsStep(t,1/60);tutorialMotion(t,0,false,before,()=>saves++,()=>{});}
  assert.equal(t.foot,c.topId);
 }
 assert.equal(t.c.exploration.quests[9].count,4);

@@ -61,5 +61,5 @@ for(const camp of CAMPS){
 }
 hero.c.exploration.dailyDate='2000-01-01';ensureExplore(hero.c);
 for(const q of QUESTS.filter(q=>q.daily))assert.equal(hero.c.exploration.quests[q.id].state,0);
-assert.equal(combat.enemies.filter(e=>!e.dummy).length,495);
-console.log('PASS: every new platform route is climbable, all ten camp discoveries and associated quests complete, daily resets and no double rewards; 495 server-owned enemies and bosses.');
+assert.equal(combat.enemies.filter(e=>!e.dummy).length,409);
+console.log('PASS: every new platform route is climbable, all ten camp discoveries and associated quests complete, daily resets and no double rewards; 409 server-owned enemies and bosses.');
