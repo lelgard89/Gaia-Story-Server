@@ -1,3 +1,4 @@
+import {openStore} from './persistence.mjs';
 import {MOTION_VERSION,resetMotion,motionInput,motionTick,motionFrame} from "./motion.mjs";
 import {createWebsiteIntegration} from './website-integration.mjs';
 import {websitePublic} from './website-bridge.mjs';
@@ -14,7 +15,7 @@ import {issueRemember,rotateRemember,revokeRemember,matchesRemember,validRemembe
 import {ZONES,WORLD_VERSION,SKILL_RULES_VERSION,zoneOf,widthOf,visibleGear,classTitle,displayTitle,portalList,rpgFrame,ensureProgress} from './progression.mjs';
 
 const scrypt = promisify(crypto.scrypt);
-const DATA = path.resolve(process.env.GAIA_DATA || './data');
+
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
 const LIMIT = 25, PROTOCOL = 1, NETWORK = 3;
@@ -23,10 +24,8 @@ const SNAPSHOT_HZ = 15, INPUT_TIMEOUT = 1100, PLAYER_TIMEOUT = 12000;
 const SESSION_TTL = 12*3600000, MAX_PEERS = LIMIT*2+12;
 const MAINTENANCE = /^(1|true|yes)$/i.test(process.env.GAIA_MAINTENANCE || '');
 const MAINTENANCE_MESSAGE = String(process.env.GAIA_MAINTENANCE_MESSAGE || 'Gaia realm is temporarily under maintenance. Please try again later.').replace(/[^\x20-\x7e]/g,'').slice(0,150);
-const dbFile = path.join(DATA, 'world.json');
-fs.mkdirSync(DATA,{recursive:true,mode:0o700});
-const db = fs.existsSync(dbFile) ? JSON.parse(fs.readFileSync(dbFile,'utf8')) : {accounts:{},usedInvites:[]};
-if(!db.accounts || !Array.isArray(db.usedInvites))throw Error('Invalid world database; restore your backup.');
+const store = openStore();
+const db = store.db;
 db.accounts=Object.assign(Object.create(null),db.accounts);
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const inviteHashes = new Set((process.env.GAIA_INVITES || '').split(',').filter(s=>s.length>=16).map(sha));
@@ -39,8 +38,7 @@ const error=(message,status=400)=>({ok:false,message,status});
 const sendJson=(res,body,code=200)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));};
 const deny=(res,message,code=400)=>sendJson(res,{ok:false,message},code);
 function save(){
- const temp=dbFile+'.tmp';
- fs.writeFileSync(temp,JSON.stringify(db),{mode:0o600});fs.renameSync(temp,dbFile);
+ store.save();
  dirty=false;lastSave=Date.now();
 }
 function checkpoint(p){
@@ -98,7 +96,7 @@ async function body(req){
 }
 const validArray=(v,limits)=>Array.isArray(v)&&v.length===limits.length&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=limits[i]);
 function health(){
- return {ok:true,release:'0.0.42',polishVersion:2,motionVersion:MOTION_VERSION,mapExpansionVersion:1,websiteIntegration:1,websiteBridgeConfigured:/^[a-f0-9]{64}$/.test(process.env.GAME_BRIDGE_TOKEN||""),skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
+ return {ok:true,release:'0.0.42',persistenceVersion:1,storageMode:store.mode,polishVersion:2,motionVersion:MOTION_VERSION,mapExpansionVersion:1,websiteIntegration:1,websiteBridgeConfigured:/^[a-f0-9]{64}$/.test(process.env.GAME_BRIDGE_TOKEN||""),skillRulesVersion:SKILL_RULES_VERSION,regions:ZONES.length,protocol:PROTOCOL,network:NETWORK,combatVersion:2,worldVersion:WORLD_VERSION,explorationVersion:EXPLORE_VERSION,rememberLogin:true,websocket:true,tickRate:TICK_HZ,snapshotRate:SNAPSHOT_HZ,world:'Crystal Glade',
   population:players.size,capacity:LIMIT,connections:peers.size,maintenance:maintenance||closing,
   maintenanceMessage:maintenance||closing?(closing?'Realm restarting. Please reconnect shortly.':MAINTENANCE_MESSAGE):'',uptimeSeconds:Math.floor(process.uptime())};
 }
@@ -362,6 +360,7 @@ setInterval(()=>{
  for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue;}ws.alive=false;try{ws.ping();}catch{ws.terminate();}}
 },10000).unref();
 setInterval(()=>console.log('Gaia realm:',JSON.stringify({population:players.size,connections:peers.size,capacity:LIMIT,uptimeSeconds:Math.floor(process.uptime())})),60000).unref();
+setInterval(()=>{try{checkpointAll();if(dirty)save();store.backup();}catch(e){console.error("Backup failed:",e.message);}},3600000).unref();
 server.listen(PORT,HOST,()=>console.log('Gaia Story Alpha v0.0.42 Movement & Gameplay Polish (network 3 / 60 Hz / 15 Hz WebSocket) listening at http://'+HOST+':'+PORT+(maintenance?' [MAINTENANCE]':'')));
 function shutdown(){
  if(closing)return;closing=true;checkpointAll();if(dirty)save();
