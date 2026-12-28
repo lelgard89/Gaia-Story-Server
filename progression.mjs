@@ -54,14 +54,14 @@ export function usable(c,id,slot=ITEMS[id]?.slot){
 export function ensureProgress(c){
  if(c.rpg){
   c.rpg.talents??=Array(TALENTS.length).fill(0);c.rpg.classTalents??=[0,0,0,0];c.rpg.spec??=-1;c.rpg.specRanks??=[0,0,0];c.rpg.reinforce??=Array(12).fill(0);c.rpg.titleId??=0;
-  syncStarterSkills(c);return c.rpg;
+  while(c.rpg.inventory.length<ITEMS.length)c.rpg.inventory.push(0);c.rpg.itemLocks??=[];c.rpg.favorites??=[];c.rpg.sockets??={};c.rpg.collection??=[];syncStarterSkills(c);return c.rpg;
  }
  const inventory=Array(ITEMS.length).fill(0),gear=Array(12).fill(-1);
  gear[3]=starter[c.job];gear[4]=45;
  if(c.origin==='v28'){inventory[80]=2;}
  else {inventory[30]=1;inventory[65]=1;inventory[75]=1;inventory[80]=5;inventory[82]=5;}
  c.rpg={inventory,gear,tier:0,ranks:c.job===0?[0,0,0,0,0,0]:[1,1,1,1,0,0],talents:Array(TALENTS.length).fill(0),classTalents:[0,0,0,0],spec:-1,specRanks:[0,0,0],reinforce:Array(12).fill(0),titleId:0};
- syncStarterSkills(c);return c.rpg;
+ while(c.rpg.inventory.length<ITEMS.length)c.rpg.inventory.push(0);c.rpg.itemLocks??=[];c.rpg.favorites??=[];c.rpg.sockets??={};c.rpg.collection??=[];syncStarterSkills(c);return c.rpg;
 }
 // Idempotent migration: only the allowed Wanderer ranks survive. Their
 // removed rank investment automatically returns to the existing point budget.
@@ -104,9 +104,9 @@ export function nextRankLevel(c,id){
  return rank>=5?-1:unlock+rank*RANK_LEVEL_STEP;
 }
 export function activeSets(c){
- const counts=Array(6).fill(0);if(!c.rpg)return [];
+ const counts=Array(7).fill(0);if(!c.rpg)return [];
  for(const slot of [0,2,4,6,7,10]){const id=c.rpg.gear[slot];if(usable(c,id,slot))counts[ITEMS[id].rarity]++;}
- return counts.map((count,id)=>({id,name:SET_NAMES[id],count})).filter(s=>s.id>=1&&s.count>=3);
+ return counts.map((count,id)=>({id,name:SET_NAMES[id]??"Celestial Regalia",count})).filter(s=>s.id>=1&&s.count>=3);
 }
 export function derive(c){
  const stats={atk:0,armor:0,hp:0,mp:0,crit:0};if(!c.rpg)return stats;
@@ -116,6 +116,9 @@ export function derive(c){
  for(const [id,rank] of (c.rpg.talents||[]).entries()){const t=TALENTS[id];if(t)stats[t.stat]+=rank*t.bonus;}
  for(const [id,rank] of (c.rpg.classTalents||[]).entries()){const t=CLASS_TALENTS[c.job]?.[id];if(t)stats[t.stat]+=rank*t.bonus;}
  for(const set of activeSets(c)){stats.armor+=set.id*2;stats.hp+=set.id*12;if(set.count>=5){stats.atk+=set.id*3;stats.mp+=set.id*8;}}
+ const named={};const socketed=new Set();
+ for(const [slot,id] of c.rpg.gear.entries())if(usable(c,id,slot)){const d=ITEMS[id];if(d.set)named[d.set]=(named[d.set]||0)+1;const gem=ITEMS[c.rpg.sockets?.[id]];if(gem?.gem&&!socketed.has(id)){stats[gem.gemStat]+=gem.gemPower;socketed.add(id);}}
+ for(const n of Object.values(named)){if(n>=3){stats.armor+=3;stats.hp+=15;}if(n>=5){stats.atk+=3;stats.mp+=12;}}
  if(signature(c))for(const [i,n] of SPECIALIZATIONS[c.rpg.spec].nodes.entries())if(n.stat!=='power')stats[n.stat]+=(c.rpg.specRanks[i]||0)*n.bonus;
  return stats;
 }
@@ -131,20 +134,20 @@ export function skillRank(c,id){
 }
 export function unlocked(c,id){return !!c.rpg&&skillRank(c,id)>0;}
 export const visibleGear=c=>c.rpg?c.rpg.gear.map((id,slot)=>usable(c,id,slot)?id:-1):Array(12).fill(-1);
-export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?[12,50,12,50][id-80]:25+d.lv*5+d.rarity*20;}
-export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','resetSkills','resetTalents','resetSpec','spec','specTrain','title','reinforce','cache','shortcut','advance','class','travel','buy','sell'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<=83);
-export function addItem(c,id,amount=1){if(!c.rpg||!ITEMS[id])return false;const bag=c.rpg.inventory,cap=ITEMS[id].cat===0?99:999; if(bag[id]+amount>cap)return false;bag[id]+=amount;return true;}
+export function price(id){const d=ITEMS[id];return !d?0:d.cat===1?(d.goldPrice??[12,50,12,50][id-80]):25+d.lv*5+d.rarity*20;}
+export const validCommand=cmd=>cmd===undefined||cmd===null||(typeof cmd==='object'&&!Array.isArray(cmd)&&['none','questAccept','questTurnIn','fast','rest','tutorialSkip','equip','unequip','use','train','talent','resetSkills','resetTalents','resetSpec','spec','specTrain','title','reinforce','cache','shortcut','advance','class','travel','buy','sell','favorite','lock','socket','cosBuy','cosEquip','cosClear'].includes(cmd.action)&&Number.isInteger(cmd.id)&&cmd.id>=0&&cmd.id<( ['equip','use','buy','sell','favorite','lock','socket','cosBuy','cosEquip','cosClear'].includes(cmd.action)?ITEMS.length:84));
+export function addItem(c,id,amount=1){const d=ITEMS[id];if(!c.rpg||!Number.isInteger(id)||!d||d.cat===2||d.reserved||!Number.isInteger(amount)||amount<1)return false;const r=ensureProgress(c),bag=r.inventory,cap=d.cat===0?99:999;if((bag[id]||0)+amount>cap)return false;bag[id]=(bag[id]||0)+amount;if(id>=100&&!r.collection.includes(id))r.collection.push(id);return true;}
 // Preserve economy probabilities and item IDs; modern graduated characters
 // receive gear matched to the lower of their level and the monster tier.
-export function rewardCandidates(c,e,rarity=-1){
+export function rewardCandidates(c,e,rarity=-1,expanded=false){
  const cap=Math.min(200,c.level,Math.max(1,e.level+5));
- const choices=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&d.lv<=cap&&usable(c,i)&&c.rpg.inventory[i]<99&&(rarity<0||d.rarity===rarity));
+ const choices=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>(expanded||i<84)&&d.cat===0&&d.lv<=cap&&usable(c,i)&&c.rpg.inventory[i]<99&&(rarity<0||d.rarity===rarity));
  if(!choices.length)return [];
  const highest=Math.max(...choices.map(({d})=>d.lv));
  return choices.map(({d,i})=>{
   const equipped=c.rpg.gear[d.slot],old=ITEMS[equipped],upgrade=!old||d.lv>old.lv||(d.slot===9&&c.rpg.gear[11]<0);
   const owned=c.rpg.inventory[i]>0||c.rpg.gear.includes(i);
-  return {d,i,weight:(d.lv===highest?6:1)*(upgrade?3:1)*(owned?1:2)};
+  return {d,i,weight:(d.lv===highest?6:1)*(upgrade?3:1)*(owned?1:2)*(expanded&&d.region===e.zone?4:1)};
  });
 }
 export function weightedReward(choices,random){
@@ -159,15 +162,16 @@ export function addReward(p,e,random){
  const c=p.c,roll=random();let id=-1;
  if(roll<.3){
   const levelCap=Math.min(200,Math.max(c.level,e.level));
-  const eligible=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&d.lv<=levelCap&&usable({...c,level:levelCap},i));
-  if(modernLoot(c)){const pick=weightedReward(rewardCandidates(c,e),random);if(pick)id=pick.i;}
+  const eligible=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>(p.itemVersion===1||i<84)&&d.cat===0&&d.lv<=levelCap&&usable({...c,level:levelCap},i));
+  if(modernLoot(c)){const pick=weightedReward(rewardCandidates(c,{...e,zone:zoneOf(p)},-1,p.itemVersion===1),random);if(pick)id=pick.i;}
   else if(eligible.length)id=eligible[Math.min(eligible.length-1,Math.floor(random()*eligible.length))].i;
- }else if(roll<.55)id=random()<.5?80:82;
+ }else if(roll<.55){const pot=ITEMS.filter(d=>d.cat===1&&d.id>=100&&d.region===zoneOf(p));id=p.itemVersion===1&&pot.length&&random()<.5?pot[Math.floor(random()*pot.length)].id:random()<.5?80:82;}
+ else if(p.itemVersion===1&&roll<.76){const choices=ITEMS.filter(d=>d.cat===(roll<.73?3:4)&&d.region===zoneOf(p));if(choices.length)id=choices[Math.floor(random()*choices.length)].id;}
  return id>=0&&addItem(c,id)?ITEMS[id].label:'';
 }
 export function rpgFrame(p){
  const c=p.c,r=c.rpg;if(!r)return null;syncStarterSkills(c);
- return {inventory:r.inventory,gear:r.gear,ranks:r.ranks,tier:r.tier,points:points(c),skillRulesVersion:SKILL_RULES_VERSION,skillUnlockLevels:skillUnlockLevels(c),skillCaps:Array.from({length:6},(_,i)=>rankCap(c,i)),skillNextLevels:Array.from({length:7},(_,i)=>nextRankLevel(c,i)),rankLevelStep:RANK_LEVEL_STEP,talents:r.talents,classTalents:r.classTalents??[0,0,0,0],resourceProfile:resourceProfile(c),talentPoints:talentPoints(c),talentStart:c.origin==="v28"?10:4,spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
+ return {inventory:p.itemVersion===1?r.inventory:r.inventory.slice(0,84),gear:p.itemVersion===1?r.gear:r.gear.map(id=>id>=84?-1:id),...(p.itemVersion===1?{itemLocks:r.itemLocks,favorites:r.favorites,sockets:r.sockets,collection:r.collection}:{}),ranks:r.ranks,tier:r.tier,points:points(c),skillRulesVersion:SKILL_RULES_VERSION,skillUnlockLevels:skillUnlockLevels(c),skillCaps:Array.from({length:6},(_,i)=>rankCap(c,i)),skillNextLevels:Array.from({length:7},(_,i)=>nextRankLevel(c,i)),rankLevelStep:RANK_LEVEL_STEP,talents:r.talents,classTalents:r.classTalents??[0,0,0,0],resourceProfile:resourceProfile(c),talentPoints:talentPoints(c),talentStart:c.origin==="v28"?10:4,spec:r.spec??-1,specRanks:r.specRanks??[0,0,0],specPoints:specPoints(c),titleId:r.titleId??0,customTitle:c.customTitle||"",titles:PLAYER_TITLES.map((_,i)=>titleUnlocked(c,i)),reinforce:r.reinforce??Array(12).fill(0),sets:activeSets(c),classLevel:20,advanceLevel:advancementLevel(c),stats:p.stats||derive(c),title:classTitle(c),message:p.rpgMessage||'',messageSeq:p.rpgMessageSeq||0};
 }
 export function portalList(zone){
  const z=ZONES[zone],a=[];
@@ -184,9 +188,20 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  const c=p.c,r=c.rpg,id=cmd.id,action=cmd.action,d=ITEMS[id];
  const tell=t=>{p.rpgMessage=t;p.rpgMessageSeq=(p.rpgMessageSeq||0)+1;};
  const reject=t=>{tell(t);return false;};
+ if((id>=84||['favorite','lock','socket'].includes(action))&&p.itemVersion!==1)return reject('Update to Alpha 0.0.45.');
  if(p.dead)return reject('Respawn before using this menu.');
  if(now<(p.rpgActionAt||0))return false;p.rpgActionAt=now+160;
  const commit=t=>{p.stats=derive(c);p.hp=Math.min(p.hp,maxHP(p));p.mp=Math.min(p.mp,maxMP(p));tell(t);checkpoint(p);save();return true;};
+ if(action==='favorite'||action==='lock'){
+  if(!d||d.reserved||d.cat===2||!(r.inventory[id]>0||r.gear.includes(id)))return reject('Item not owned.');
+  const list=action==='lock'?r.itemLocks:r.favorites,idx=list.indexOf(id);if(idx<0)list.push(id);else list.splice(idx,1);return commit(idx<0?'Marked '+d.label:'Mark removed.');
+ }
+ if(action==='socket'){
+  if(!d||d.cat!==0||!r.gear.includes(id)||r.sockets[id]!==undefined)return reject('Equip an unsocketed item.');
+  const gem=ITEMS.find(x=>x.gem&&r.inventory[x.id]>0&&!r.itemLocks.includes(x.id));
+  if(!gem)return reject('Find an unlocked gem through gameplay first.');
+  r.inventory[gem.id]--;r.sockets[id]=gem.id;return commit('Socketed '+gem.label+' into '+d.label);
+ }
  if(action==='equip'){
   if(!d||!usable(c,id)||r.inventory[id]<1)return reject('Item unavailable, wrong class or level too low.');
   const slot=d.slot===9&&r.gear[9]>=0&&r.gear[11]<0?11:d.slot,old=r.gear[slot];
@@ -202,7 +217,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
  if(action==='use'){
   if(!d||d.cat!==1||r.inventory[id]<1)return reject('Potion unavailable.');
   if(now<(p.potionAt||0))return reject('Potion cooling down.');
-  if(d.heal&&p.hp>=maxHP(p)||d.mana&&p.mp>=maxMP(p))return reject('Already full.');
+  if((!d.heal||p.hp>=maxHP(p))&&(!d.mana||p.mp>=maxMP(p)))return reject('Already full.');
   r.inventory[id]--;p.hp=Math.min(maxHP(p),p.hp+d.heal);p.mp=Math.min(maxMP(p),p.mp+d.mana);p.potionAt=now+2500;return commit('Used '+d.label);
  }
  if(action==='train'){
@@ -293,7 +308,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
   const academyShop=freshAcademy(c)&&zoneOf(p)===13&&Math.abs(p.x-800)<=165;
   if((!academyShop&&(zoneOf(p)!==1||Math.abs(p.x-480)>165))||Math.abs(p.y-544)>65)return reject('Stand beside a merchant.');
   if(academyShop&&(!d||d.cat!==1||id!==80&&id!==82))return reject('Mallow trades basic tonics only.');
-  if(!d)return reject('Unknown merchant item.');
+  if(!d||d.reserved||d.cat===2)return reject('Unknown merchant item.');
   const cost=price(id);
   if(action==='buy'){
    if(d.lv>c.level||!(d.cat===1||usable(c,id)))return reject('Not available for your class or level.');
@@ -301,7 +316,7 @@ export function applyRpg(p,cmd,now,{save,checkpoint,maxHP,maxMP}){
    if(!addItem(c,id))return reject('Inventory stack full.');
    c.gold-=cost;return commit('Purchased '+d.label);
   }
-  if(r.inventory[id]<1)return reject('Nothing to sell.');
+  if(r.inventory[id]<1)return reject('Nothing to sell.');if(r.itemLocks?.includes(id)||r.sockets?.[id]!==undefined)return reject('Item is locked or socketed.');
   r.inventory[id]--;c.gold+=Math.floor(cost/3);return commit('Sold '+d.label);
  }
  return false;

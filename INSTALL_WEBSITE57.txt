@@ -1,0 +1,47 @@
+GAIA STORY SERVER v0.0.44 — WEBSITE 5.7 LIVE COMPANION
+==================================================
+This is the complete v44 Gameplay & Living World server, with the additive
+Website 5.7 companion endpoints and persistent monster kill-credit tracking.
+It preserves game protocol, movement, combat, world geometry, character data,
+existing Website 5.5 bridge and account/link data. No GameMaker re-export is
+needed if the existing client is v44; compatible older clients remain supported
+as before. The release stays 0.0.44. /health additionally reports
+websiteCompanion: 57; websiteIntegration remains 3 for prior integrations.
+
+INSTALL
+1. Back up /data/world.json securely outside Railway. Keep the existing volume
+   and all current environment settings (GAIA_DATA=/data, GAME_BRIDGE_TOKEN,
+   invitation/administration and other secret variables). Never upload
+   world.json to a public repository or replace the volume.
+2. Extract this ZIP over a copy of the existing source repository used by
+   the current Railway service. Commit only source changes, then deploy that
+   existing service. Keep the existing dependencies and npm start.
+3. Verify /health release 0.0.44, websiteCompanion 57, websiteIntegration 3,
+   motionVersion 3, storageMode railway-volume and persistenceVersion 1.
+   Do not bypass a missing world or create a fresh volume.
+4. Sign in using an existing game account, join your existing character,
+   test inventory, movement, combat and zone travel. Confirm the saved
+   character still exists after a controlled restart.
+5. Proceed with Website 5.7 Deploy.bat and the accompanying combined guide.
+
+NEW SERVER DATA
+- /website-companion57 is bridge-authenticated, account-link-bound read-only
+  character data. Private data is never published on leaderboard endpoints.
+- /website-catalog57 returns bounded realm metadata (items, quest definitions,
+  zones, landmarks, caches and titles); the website has no direct access to
+  world.json.
+- /website-season57 returns only characters explicitly opting into public
+  character visibility AND monthly rank sharing; both opt-ins are required.
+- /website-season-privacy57 is the authorized account's explicit opt-in/out.
+- Kill credits are incremented by the server's eligible reward hook only.
+  Group kill credit is counted for every eligible credited character. No old
+  kills are reconstructed. Counters are stored alongside the existing
+  character and saved through the existing persistence mechanism.
+- Today and current month reset at UTC boundaries; week starts Monday UTC.
+  No added reward issuance or gameplay action from the website.
+
+LOCAL TESTING
+  npm install
+  npm run test:companion57
+  npm test
+The package includes no account data, dependencies, or secret credentials.

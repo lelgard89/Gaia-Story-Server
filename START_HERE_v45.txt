@@ -1,0 +1,125 @@
+GAIA STORY ALPHA v0.0.45
+ITEMIZATION, FASHION & COSMETIC SHOP 1.0
+Deployment and verification — December 28, 2026
+
+PACKAGES
+- Gaia_Story_Alpha_v45_Itemization_Fashion.yyz: full GameMaker source project.
+- Gaia_Story_Server_v45_Itemization_Fashion.zip: full Railway realm source.
+  Based on the latest v44 Website 5.7 Companion realm, not the older base v44.
+- GaiaStory-Website-5.9.zip: full website, based on 5.8.
+- Gaia_Story_v45_Item_Artwork_Preview.png: sample original inventory artwork, NOT a captured in-game screenshot.
+
+CATALOG
+The 675 added items have stable IDs 100–774: 150 weapons, 180 armor,
+70 accessories, 100 fashion, 50 weapon skins, 30 back/aura, 30 consumables,
+40 crafting materials (including socketable gems), 25 collectibles.
+All 675 have original illustrated icons (96px website and 32px game).
+The 100 legacy client IDs are unchanged. Realm IDs 84–99 remain reserved
+offline-only IDs; no legacy online inventory or character is replaced.
+Seven rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic, Celestial.
+New equipment and consumables are earned through gameplay and gold merchants.
+New material and collectible drops are available in monster regions.
+Named armor sets provide 3/5-piece bonuses. Existing rarity bonuses are retained.
+Equipment socketing uses the first unlocked owned gem, one permanent socket
+per item ID on the character; it is not a cash purchase. Socketed gear cannot
+be sold. Reinforcement retains the established smith/gold/material behavior.
+Favorite/lock flags are persistent, per character and item ID.
+
+ALPHA ECONOMY
+Every existing or new eligible game account receives 1,500 TEST crystals
+once on first access. No real currency or payments. Item price and availability
+are computed by the realm, never trusted from the browser. 180 appearances
+are account-wide; equipped appearances are saved separately on each character.
+Cosmetic purchases cannot add combat stats or award functional gear.
+Rotation changes each seven-day epoch; some offers are evergreen. An authorized
+website administrator can override offer price and availability from the atelier
+after linking their own game account. Gifts require the recipient's character
+name and check that the recipient does not own the appearance. Purchase/gift
+history retains the most recent 200 entries. A gift grants the recipient
+ownership, not the sender; it is not a tradable inventory item.
+The website offers gifts and history; the in-game atelier offers unlock, equip,
+clear, preview and item browsing. Character appearance overlays use the existing
+animated body and new sprite artwork. Motion-perfect custom equipment
+animations, full hairstyle meshes and bespoke emote animation sequences
+are NOT yet implemented. Nameplate/emote/victory cosmetic entries use
+lightweight visual overlays. Preview and the game must be checked visually.
+Crafting materials are added and gems have socket use; a new full recipe
+crafting system is not included. Collection/discovery count is added;
+new dedicated achievement rewards are not implemented.
+
+DEPLOYMENT ORDER — preserve live accounts
+1. Back up your current Railway persistent /data/world.json using your existing
+   backup procedure. Keep the Railway volume attached, GAIA_DATA=/data (or the
+   existing path), existing invite hashes, admin credentials and bridge token.
+   Do not set GAIA_ALLOW_NEW_WORLD=1, delete the volume, or replace world.json.
+   The server also makes a startup backup of the existing world before upgrades.
+2. Extract the realm ZIP into your current server source/repository, replacing
+   source files, NOT the persistent data directory or environment variables.
+   Deploy to the existing Railway service. The service runs npm install/ci and
+   npm start. Verify /health has release 0.0.45, itemVersion 1, storageMode
+   railway-volume, websiteCompanion 57 and your prior region/motion versions.
+   Do not switch to a new Railway project or database.
+3. In GameMaker import the YYZ as a new work/project copy; keep your v44 copy.
+   Open the imported project, use Windows target, run compile first.
+   Login using an EXISTING Alpha account and test below. The internal .yyp
+   retains the original project resource path/name for compatibility. The
+   Windows executable version has been updated to 0.0.45.0.
+4. Extract the entire Website 5.9 ZIP into a fresh folder; use the normal
+   Deploy.bat; it backs up D1 before running the existing idempotent migrations.
+   There is no new D1 schema for fashion: all ownership is in Railway.
+   Keep existing D1, Pages project, website credentials and GAME_BRIDGE_TOKEN.
+   Do not use the visual-only deploy for initial 5.9 integration, since the
+   functions/API handler changed. Verify /fashion.html and /api/health.
+5. After successful live smoke tests, export Windows game build with GameMaker.
+   Use your existing signed release publisher and launcher process for v0.0.45.
+   Never publish the YYZ as the installable game. Publish only compiled game
+   artifacts to your existing R2-backed release pipeline.
+
+TEST CHECKLIST
+[ ] Existing account, character names, levels, gold, old inventory, skills,
+    quest progress, travel, motion and combat still work.
+[ ] Press P or click P Atelier; check Test Crystals initially 1500.
+[ ] Preview an unowned appearance; close without buying; wallet/stats unchanged.
+[ ] Unlock, equip, remove, relog and verify persistence; try an alt on same account.
+[ ] Switch character; verify the other character's wardrobe ownership is shared
+    but equipped appearance is per-character.
+[ ] Confirm shop rotation, unavailable items, insufficient funds, duplicate
+    purchases and weapon/armor crystal purchase refusal.
+[ ] Website: sign in, link in Armory if necessary; visit /fashion.html.
+    Verify same wallet and ownership as game; gift to a second test character
+    and test duplicate gift refusal.
+[ ] Website admin: configure a cosmetic offer; test a normal account cannot.
+[ ] Test compatible new weapon and armor drop/equip, try-on and stats; compare
+    the equipment in inventory. Check seven rarity colors and named set bonuses.
+[ ] Obtain gem through gameplay; equip gear, select item and socket via Atelier
+    or U in bag. Ensure gem is consumed only once; no cosmetic affects stats.
+[ ] L locks selected gear in inventory; V favorites; U sockets selected gear.
+    P Atelier also has Lock/Favorite/Socket controls, materials and discovered tabs.
+[ ] Confirm merchant cannot sell locked or socketed item, unlocked normal gear
+    continues selling; test old potions and new consumables.
+[ ] Check game at different zooms and motions, on both local character and
+    another connected player. New art must align during jump/attack.
+[ ] Website 5.8 adventure hub, companion, forums, account features, launcher,
+    privacy and old inventory reference remain usable. Fashion page shows
+    the 675 new records; old companion catalog intentionally remains 84 IDs.
+[ ] Inspect mobile and desktop shop layout, test all browser controls.
+[ ] Restart existing Railway realm and verify purchases, equipped appearance,
+    balance, collection, equipment, socket, and character data are retained.
+
+VERIFICATION PERFORMED HERE
+675 catalog IDs and 675 unique 96px/32px sprite files; 775 GameMaker frames.
+New server test verifies legacy inventory migration, purchase/gift/equip,
+duplicate rejection, no combat benefit, forged equipment purchase failure,
+socket/lock/favorite, regional gear pool, proper bridge authentication,
+save-failure rollback and disk reopen.
+15 Pages + actual realm handler tests (in-process) pass, including spoofed
+link/price/admin rejection, CSRF, gift, account isolation, and admin price.
+42 existing Adventure Hub fixture checks and 21 existing Companion 5.7
+end-to-end handler checks pass. 19 legacy server unit suites passed.
+Node syntax checks and ZIP integrity checks performed.
+LIMITATIONS: GameMaker/Windows runtime unavailable in this environment; no
+YYZ compile, live multiplayer, browser visual runtime or Windows installer
+testing has been performed. The exact ws@8.23.4 dependency was unavailable
+in the offline npm cache, so complete WebSocket/HTTP runtime wire suites
+must be run with npm ci and npm test on your machine. No live production
+deployment occurred here. Do not announce release until all smoke tests pass.

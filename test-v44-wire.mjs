@@ -11,7 +11,7 @@ const version={worldVersion:5,explorationVersion:7,motionVersion:3};
 let ws;
 try{
  let h;for(let i=0;i<100;i++){try{h=await (await fetch(base+'/health')).json();if(h.ok)break;}catch{}await sleep(50);}
- assert.equal(h.motionVersion,3);assert.equal(h.release,'0.0.44');
+ assert.equal(h.motionVersion,3);assert.equal(h.release,'0.0.45');
  const token=(await post('/login',{user:'Mover',password:pw})).token;assert.ok(token);
  const j=await post('/join',{slot:0,...version},token);assert.equal(j.motionVersion,3);assert.equal(j.players.find(p=>p.id===j.self).vx,0);
  const invalid=await post('/pulse',{seq:1,move:0,vertical:0,jump:false,holdJump:'fake',attack:false},token);assert.equal(invalid.status,400);

@@ -1,26 +1,4 @@
-GAIA STORY MULTIPLAYER SERVER v0.0.44 — GAMEPLAY & LIVING WORLD
-Use with Gaia_Story_Alpha_v44_Gameplay_Living_World.yyz.
-World version 5, exploration version 7, motion version 3. Legacy v43 motion
-version 2 remains supported by the realm for staged deployment. Geometry,
-protocol, account schema, quest IDs, items and discovery IDs are unchanged.
-
-THIS IS AN UPDATE, NOT A NEW WORLD.
-1. Back up the existing world.json securely outside Railway. Preserve the
-   existing mounted /data volume, GAIA_DATA=/data, GAME_BRIDGE_TOKEN and
-   other secret environment variables. Do not delete/recreate the volume
-   or use GAIA_ALLOW_NEW_WORLD to bypass missing data.
-2. Extract the server ZIP over the existing server repository, commit the
-   updated source to the branch used by the existing Railway service.
-   Do not upload or overwrite world.json or any secrets.
-3. Deploy the existing service with npm start. Use existing settings.
-4. Verify /health: release 0.0.44, motionVersion 3, explorationVersion 7,
-   mapExpansionVersion 2, persistenceVersion 1, storageMode railway-volume,
-   websiteIntegration 3. Stop if persistence is not active.
-5. Import the new YYZ as a separate GameMaker project and run the test
-   checklist. Publish the matching 0.0.44 client only after testing.
-
-Website 5.5 companion bridge and privacy rules are retained. The code does
-not modify persisted schema or force relocation; old positions stay valid.
-Existing v43 movement clients negotiate v2 and keep their previous physics.
-The launcher should be published at version 0.0.44 after the realm is ready.
-See PERSISTENCE_SETUP.txt and RECOVERY.txt for backup/restore details.
+GAIA STORY MULTIPLAYER SERVER v0.0.45 — ITEMIZATION & FASHION
+Read START_HERE_v45.txt for deployment, persistent data safety and the test checklist.
+Deploy over your existing Railway service, maintain the existing volume and variables.
+/health must show release 0.0.45 and itemVersion 1.
