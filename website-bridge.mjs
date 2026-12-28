@@ -18,17 +18,17 @@ export function websitePublic(req,res,db,env=process.env){
  const equipment=new Set(String(env.GAIA_PUBLIC_EQUIPMENT||'').split(',').map(n=>n.trim()).filter(validName).map(n=>n.toLowerCase()).slice(0,200));
  const names=new Set(String(env.GAIA_PUBLIC_CHARACTERS||'').split(',').map(n=>n.trim()).filter(validName).map(n=>n.toLowerCase()).slice(0,200));
  const characters=[];
- if(names.size){
+ {
   for(const account of Object.values(db.accounts||{})){
    if(!account||account.disabled===true||!Array.isArray(account.characters))continue;
    for(const c of account.characters){
-    if(!c||!validName(c.name)||!names.has(c.name.toLowerCase())||!integer(c.job,0,5)||!integer(c.level,1,200)||!integer(c.xp,0,2147483647))continue;
+    if(!c||!validName(c.name)||!(typeof c.websiteVisibility?.public==='boolean'?c.websiteVisibility.public:names.has(c.name.toLowerCase()))||!integer(c.job,0,5)||!integer(c.level,1,200)||!integer(c.xp,0,2147483647))continue;
     const completed=Array.isArray(c.exploration?.quests)?c.exploration.quests.filter(q=>q?.state===2).length:0;
     const titles=[];for(let i=1;i<=8;i++)if(titleUnlocked(c,i))titles.push(i);
     const spec=integer(c.rpg?.spec,0,14)&&Math.floor(c.rpg.spec/3)+1===c.job&&c.level>=30?c.rpg.spec:-1;
     const profile={name:c.name,job:c.job,level:c.level,xp:c.xp,quests:Math.min(100000,completed),spec,titles};
     // Equipment is a distinct explicit opt-in. No inventory, currency or owner data.
-    if(equipment.has(c.name.toLowerCase())&&Array.isArray(c.rpg?.gear)&&c.rpg.gear.length===12){const gear=visibleGear(c);if(gear.length===12&&gear.every(id=>integer(id,-1,999)))profile.gear=[...gear];}
+    if((typeof c.websiteVisibility?.equipment==='boolean'?c.websiteVisibility.equipment:equipment.has(c.name.toLowerCase()))&&Array.isArray(c.rpg?.gear)&&c.rpg.gear.length===12){const gear=visibleGear(c);if(gear.length===12&&gear.every(id=>integer(id,-1,999)))profile.gear=[...gear];}
     characters.push(profile);
    }
   }

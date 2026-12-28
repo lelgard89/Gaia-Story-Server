@@ -47,7 +47,7 @@ export function createWebsiteIntegration({db,players,save,body,authenticate,heal
    stats:Object.fromEntries(['atk','armor','hp','mp','crit'].map(k=>[k,Number.isFinite(stats[k])?stats[k]:0])),titles,quests};
  }
  return async function handle(req,res){
-  if(!['/website-code','/website-revoke','/website-claim','/website-character','/website-metrics','/website-services','/website-mail-deliver','/website-inbox','/website-mail-delete'].includes(req.url))return false;
+  if(!['/website-code','/website-revoke','/website-claim','/website-character','/website-metrics','/website-services','/website-mail-deliver','/website-inbox','/website-mail-delete','/website-privacy'].includes(req.url))return false;
   if(req.method!=='POST'){json(res,405,{ok:false,message:'Method not allowed.'});return true;}
   if(!secret()){json(res,503,{ok:false,message:'Companion integration is not configured.'});return true;}
   if(['/website-code','/website-revoke','/website-inbox','/website-mail-delete'].includes(req.url)){
@@ -71,6 +71,19 @@ export function createWebsiteIntegration({db,players,save,body,authenticate,heal
    const key=digest(b.code),v=codes.get(key);codes.delete(key);
    if(!v||!accountFor(v.id)){json(res,410,{ok:false,message:'Invalid or expired link code.'});return true;}
    json(res,200,{ok:true,link_id:v.id});return true;
+  }
+  if(req.url==='/website-privacy'){
+   const pair=hex(b.link_id,64)&&accountFor(b.link_id);
+   if(!pair){json(res,404,{ok:false,message:'Game link unavailable.'});return true;}
+   const chars=pair.a.characters.slice(0,3).filter(c=>c&&/^[A-Za-z0-9_]{3,16}$/.test(c.name));
+   if(b.character!==undefined){
+    const c=chars.find(c=>c.name===b.character);
+    if(!c||typeof b.public!=='boolean'||typeof b.equipment!=='boolean'||(b.equipment&&!b.public)){json(res,400,{ok:false,message:'Invalid character or visibility.'});return true;}
+    const old=c.websiteVisibility;c.websiteVisibility={public:b.public,equipment:b.equipment};
+    try{save();}catch(e){if(old===undefined)delete c.websiteVisibility;else c.websiteVisibility=old;throw e;}
+   }
+   const allowed=(key,c)=>String(env[key]||'').split(',').map(n=>n.trim().toLowerCase()).slice(0,200).includes(c.name.toLowerCase());
+   json(res,200,{ok:true,characters:chars.map(c=>{const v=c.websiteVisibility;const pub=typeof v?.public==='boolean'?v.public:allowed('GAIA_PUBLIC_CHARACTERS',c);return {name:c.name,public:pub,equipment:pub&&(typeof v?.equipment==='boolean'?v.equipment:allowed('GAIA_PUBLIC_EQUIPMENT',c))};})});return true;
   }
   if(req.url==='/website-services'||req.url==='/website-mail-deliver'){
    const pair=hex(b.link_id,64)&&accountFor(b.link_id);

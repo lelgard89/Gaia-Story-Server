@@ -15,7 +15,7 @@ const originalFetch=globalThis.fetch;
 async function call(route,b={},token,status=200){const r=await originalFetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({protocol:1,...b})});const d=await r.json();assert.equal(r.status,status,route+' '+JSON.stringify(d));return d;}
 try{
  let h;for(let i=0;i<100;i++){try{h=await (await originalFetch(base+'/health')).json();if(h.ok)break;}catch{}await sleep(50);}
- assert.equal(h.release,'0.0.43');assert.equal(h.explorationVersion,7);assert.equal(h.mapExpansionVersion,2);assert.equal(h.websiteIntegration,2);assert.equal(h.websiteBridgeConfigured,true);assert.ok(!JSON.stringify(h).includes(secret));
+ assert.equal(h.release,'0.0.43');assert.equal(h.explorationVersion,7);assert.equal(h.mapExpansionVersion,2);assert.equal(h.websiteIntegration,3);assert.equal(h.websiteBridgeConfigured,true);assert.ok(!JSON.stringify(h).includes(secret));
  const token=(await call('/login',{user:'alice',password})).token;assert.match(token,/^[a-f0-9]{64}$/);
  const bob=(await call('/login',{user:'bob',password})).token;
  await call('/join',{slot:0,worldVersion:5,explorationVersion:5},token,409);
