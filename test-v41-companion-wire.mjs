@@ -15,7 +15,7 @@ const originalFetch=globalThis.fetch;
 async function call(route,b={},token,status=200){const r=await originalFetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({protocol:1,...b})});const d=await r.json();assert.equal(r.status,status,route+' '+JSON.stringify(d));return d;}
 try{
  let h;for(let i=0;i<100;i++){try{h=await (await originalFetch(base+'/health')).json();if(h.ok)break;}catch{}await sleep(50);}
- assert.equal(h.release,'0.0.43');assert.equal(h.explorationVersion,7);assert.equal(h.mapExpansionVersion,2);assert.equal(h.websiteIntegration,3);assert.equal(h.websiteBridgeConfigured,true);assert.ok(!JSON.stringify(h).includes(secret));
+ assert.equal(h.release,'0.0.44');assert.equal(h.explorationVersion,7);assert.equal(h.mapExpansionVersion,2);assert.equal(h.websiteIntegration,3);assert.equal(h.websiteBridgeConfigured,true);assert.ok(!JSON.stringify(h).includes(secret));
  const token=(await call('/login',{user:'alice',password})).token;assert.match(token,/^[a-f0-9]{64}$/);
  const bob=(await call('/login',{user:'bob',password})).token;
  await call('/join',{slot:0,worldVersion:5,explorationVersion:5},token,409);
@@ -27,9 +27,9 @@ try{
  await call('/website-claim',{code},token,401);
  const id=(await call('/website-claim',{code},secret)).link_id;
  await call('/website-claim',{code},secret,410);
- const linked=await call('/website-character',{link_id:id},secret);assert.equal(linked.release,'0.0.43');assert.equal(linked.characters[0].name,'SummitHero');assert.equal(linked.characters[0].online,true);assert.equal(linked.characters[0].level,25);assert.equal(linked.characters[0].gear.length,12);
+ const linked=await call('/website-character',{link_id:id},secret);assert.equal(linked.release,'0.0.44');assert.equal(linked.characters[0].name,'SummitHero');assert.equal(linked.characters[0].online,true);assert.equal(linked.characters[0].level,25);assert.equal(linked.characters[0].gear.length,12);
  assert.ok(!JSON.stringify(linked).includes('101234'));assert.ok(!JSON.stringify(linked).includes('alice'));assert.ok(!JSON.stringify(linked).includes('OtherHero'));assert.ok(!JSON.stringify(linked).includes('position'));
- const metrics=await call('/website-metrics',{},secret);assert.equal(metrics.release,'0.0.43');assert.equal(metrics.population,1);assert.equal(metrics.classes[1],1);
+ const metrics=await call('/website-metrics',{},secret);assert.equal(metrics.release,'0.0.44');assert.equal(metrics.population,1);assert.equal(metrics.classes[1],1);
  const pub=await originalFetch(base+'/website-public',{headers:{Authorization:'Bearer '+secret}});assert.equal(pub.status,200);assert.deepEqual((await pub.json()).characters.map(c=>c.name),['SummitHero']);
  await call('/website-character',{link_id:id},bob,401);
  await call('/website-revoke',{},token);await call('/website-character',{link_id:id},secret,404);

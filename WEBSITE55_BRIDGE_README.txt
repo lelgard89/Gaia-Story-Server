@@ -13,3 +13,7 @@ Before deploy: back up Railway /data and source, preserve volume and secrets.
 Do not create fresh world data. Existing server package-lock remains compatible.
 Local module-level privacy, companion integration and persistence tests passed.
 Full network tests still require npm ci (ws dependency) and the user's staging realm.
+
+v44 note: this original Website 5.5 bridge revision is retained without
+schema or privacy changes. The active health release is now 0.0.44 and
+motion version 3; the exploration geometry remains version 7.

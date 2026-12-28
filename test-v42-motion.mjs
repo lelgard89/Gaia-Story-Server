@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {MAPS} from './exploration.mjs';
-import {resetMotion,motionTick,motionInput} from './motion.mjs';
+import {resetMotion,motionTickV2 as motionTick,motionInput} from './motion.mjs';
 const ground=MAPS[0];
 function spawn(map=ground,x=320,foot=0){
  const s={x,y:map.platforms[foot][2],foot,climb:-1,climbLock:0,vy:0,dir:1};resetMotion(s);return s;

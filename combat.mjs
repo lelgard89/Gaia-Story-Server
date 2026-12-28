@@ -214,6 +214,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   }
  }
  function cast(p,id,now){
+  if(p.motionVersion===3&&p.climb>=0){notice(p,"Dismount the ladder or rope to attack",now);return;}
   const def=id===6?signature(p.c):SKILLS[p.c.job]?.[id],rank=skillRank(p.c,id);if(!def||!rank||(p.c.rpg&&!unlocked(p.c,id))){notice(p,'Ability is locked',now);return;}
   const s=rankedSkill(def,rank,id===6?(p.c.rpg?.specRanks[2]||0):0);
   if(now<p.actionAt||now<p.skillAt[id]){notice(p,'Ability is cooling down',now);return;}
@@ -249,9 +250,10 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   }
  }
  function basic(p,now){
-  if(now<p.actionAt||now<p.attackAt)return;
+  if(now<p.actionAt||now<p.attackAt||(p.motionVersion===3&&p.climb>=0))return;
   p.attackAt=now+500;p.actionAt=now+300;p.attackUntil=now+260;p.attackSkill=-1;p.lastCombatAt=now;
   const e=targets(p,{range:BASIC_RANGE[p.c.job]||120})[0];
+  if(p.motionVersion===3){event("basic",p.x,p.y,0,{actor:p.user,dir:p.dir,job:p.c.job,range:BASIC_RANGE[p.c.job]||120});if(!e)event("miss",p.x,p.y-65,0,{owner:key(p),text:"Out of range"});}
   if(e){hit(p,e,18,now);if(e.dummy)p.practiceBasic=Math.min(9999,p.practiceBasic+1);p.mp=Math.min(maxMP(p),p.mp+resourceProfile(p.c).basic);if(p.c.job===4)p.combo=Math.min(5,p.combo+1);}
  }
  function pickup(p,now){
@@ -273,9 +275,18 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   currentNow=now;currentZone=zoneOf(p);
   if(p.dead){if(b.respawn&&now>=p.respawnAt)respawn(p,now);return;}
   if(b.rpg&&b.rpg.action!=='none'&&p.expanded){if(applyExplore(p,b.rpg,now,{save,checkpoint,maxHP,maxMP}))return;applyRpg(p,b.rpg,now,{save,checkpoint,maxHP,maxMP});if(b.rpg.action==='travel'||b.rpg.action==='class')return;}
-  if(b.skill!==undefined&&b.skill>=0){p.basicQueuedUntil=0;cast(p,b.skill,now);}
+  if(b.skill!==undefined&&b.skill>=0){
+   p.basicQueuedUntil=0;p.skillQueuedUntil=0;
+   if(p.motionVersion===3&&p.climb<0){
+    const wait=Math.max(p.actionAt,p.skillAt[b.skill]||0)-now;
+    if(wait>0&&wait<=220){p.skillQueuedId=b.skill;p.skillQueuedUntil=now+245;p.skillQueuedRev=p.motionRev;}
+    else cast(p,b.skill,now);
+   }else cast(p,b.skill,now);
+  }
   else if(b.attack){
-   if(p.motionVersion===2&&Math.max(p.actionAt,p.attackAt)>now&&Math.max(p.actionAt,p.attackAt)-now<=160){p.basicQueuedUntil=now+165;p.basicQueuedRev=p.motionRev;}
+   if(p.motionVersion===3){p.skillQueuedUntil=0;if(p.climb>=0){p.basicQueuedUntil=0;return;}}
+   const buffer=p.motionVersion===3?240:160;
+   if(p.motionVersion>=2&&Math.max(p.actionAt,p.attackAt)>now&&Math.max(p.actionAt,p.attackAt)-now<=buffer){p.basicQueuedUntil=now+(p.motionVersion===3?265:165);p.basicQueuedRev=p.motionRev;}
    else {p.basicQueuedUntil=0;basic(p,now);}
   }
   if(b.pickup)pickup(p,now);
@@ -285,8 +296,12 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
   if(p.dead){
    if(now>=p.autoRespawnAt)respawn(p,now);else{p.move=0;return false;}
   }
-  if(p.motionVersion===2&&p.basicQueuedUntil){
-   if(now>p.basicQueuedUntil||p.basicQueuedRev!==p.motionRev||now-p.last>1100||p.dead)p.basicQueuedUntil=0;
+  if(p.motionVersion===3&&p.skillQueuedUntil){
+   if(now>p.skillQueuedUntil||p.skillQueuedRev!==p.motionRev||now-p.last>1100||p.dead||p.climb>=0)p.skillQueuedUntil=0;
+   else if(now>=p.actionAt&&now>=p.skillAt[p.skillQueuedId]){const id=p.skillQueuedId;p.skillQueuedUntil=0;cast(p,id,now);}
+  }
+  if(p.motionVersion>=2&&p.basicQueuedUntil){
+   if(now>p.basicQueuedUntil||p.basicQueuedRev!==p.motionRev||now-p.last>1100||p.dead||(p.motionVersion===3&&p.climb>=0))p.basicQueuedUntil=0;
    else if(now>=p.actionAt&&now>=p.attackAt){p.basicQueuedUntil=0;basic(p,now);}
   }
   p.mp=Math.min(maxMP(p),p.mp+dt*resourceProfile(p.c).regen);
@@ -352,7 +367,7 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
  }
  function snapshot(user,now){
   const p=players.get(user),owner=p?key(p):'';
-  const combat=p?{mp:Math.floor(p.mp),maxmp:maxMP(p),cooldowns:p.skillAt.map(t=>Math.max(0,t-now)),combo:p.combo,wardIn:Math.max(0,p.wardUntil-now),buffIn:Math.max(0,p.buffUntil-now),practiceBasic:p.practiceBasic,practiceSkill:p.practiceSkill,
+  const combat=p?{actionIn:Math.max(0,p.actionAt-now),basicIn:Math.max(0,p.attackAt-now),mp:Math.floor(p.mp),maxmp:maxMP(p),cooldowns:p.skillAt.map(t=>Math.max(0,t-now)),combo:p.combo,wardIn:Math.max(0,p.wardUntil-now),buffIn:Math.max(0,p.buffUntil-now),practiceBasic:p.practiceBasic,practiceSkill:p.practiceSkill,
    respawnIn:Math.max(0,p.respawnAt-now),autoRespawnIn:Math.max(0,p.autoRespawnAt-now),bag:bag(p).slice(0,MATERIALS.length)}:null;
   return {combatVersion:2,combat,combatEventSeq:eventSeq,
    events:events.filter(e=>now-e.at<=3500&&(e.zone===zoneOf(p)&&(e.owner?e.owner===owner:!!p&&Math.abs(e.x-p.x)<=850))).slice(-30).map(({owner,...e})=>e),

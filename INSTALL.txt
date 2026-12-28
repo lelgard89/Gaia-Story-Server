@@ -1,40 +1,26 @@
-GAIA STORY MULTIPLAYER SERVER v0.0.43 — INSTALLATION
-==================================================
-Use with Gaia_Story_Alpha_v43.yyz. The redesigned layout requires
-worldVersion 5, explorationVersion 7, motionVersion 2, network 3.
-Previous exploration layouts are rejected to prevent invisible collisions.
+GAIA STORY MULTIPLAYER SERVER v0.0.44 — GAMEPLAY & LIVING WORLD
+Use with Gaia_Story_Alpha_v44_Gameplay_Living_World.yyz.
+World version 5, exploration version 7, motion version 3. Legacy v43 motion
+version 2 remains supported by the realm for staged deployment. Geometry,
+protocol, account schema, quest IDs, items and discovery IDs are unchanged.
 
-IMPORTANT: THIS IS AN UPDATE, NOT A NEW WORLD.
-1. Back up your existing Railway world.json securely, outside the
-   service if possible. Retain your existing /data volume and GAIA_DATA=/data.
-   Never delete the volume, create a new world, change service or replace
-   your accounts database. Keep all other environment variables/secrets.
-   Do not set GAIA_ALLOW_NEW_WORLD=1 to bypass missing account data.
-2. Extract this ZIP over your existing server repository; update the
-   matching files and commit to the branch Railway deploys.
-   No world.json, credentials, account backups or node_modules are included.
-3. Redeploy the existing service. Use the existing npm start command.
-4. Check /health: release 0.0.43, persistenceVersion 1,
-   storageMode railway-volume, explorationVersion 7, motionVersion 2,
-   mapExpansionVersion 2, regions 16, websiteIntegration 1.
-   If the persistent volume is missing, stop and resolve the storage problem.
-5. Import the new YYZ into GameMaker as a separate project. Use your
-   same realm URL and login. Test the accounts and traversal checklist.
+THIS IS AN UPDATE, NOT A NEW WORLD.
+1. Back up the existing world.json securely outside Railway. Preserve the
+   existing mounted /data volume, GAIA_DATA=/data, GAME_BRIDGE_TOKEN and
+   other secret environment variables. Do not delete/recreate the volume
+   or use GAIA_ALLOW_NEW_WORLD to bypass missing data.
+2. Extract the server ZIP over the existing server repository, commit the
+   updated source to the branch used by the existing Railway service.
+   Do not upload or overwrite world.json or any secrets.
+3. Deploy the existing service with npm start. Use existing settings.
+4. Verify /health: release 0.0.44, motionVersion 3, explorationVersion 7,
+   mapExpansionVersion 2, persistenceVersion 1, storageMode railway-volume,
+   websiteIntegration 3. Stop if persistence is not active.
+5. Import the new YYZ as a separate GameMaker project and run the test
+   checklist. Publish the matching 0.0.44 client only after testing.
 
-SAVE COMPATIBILITY
-All account, character, item, skill, class, region, quest, cache and
-landmark IDs remain. Platform/ladder positions have been redesigned.
-Old saved positions migrate once to safe ground at the same horizontal
-location and zone. New valid upper footholds save and restore after
-rejoining. Unfinished academy lessons and discovery flags are preserved.
-The exact v42 persistence module remains: atomic saves, hourly/startup
-backups and startup refusal if the existing persistent world is missing.
-Website linking still requires the existing GAME_BRIDGE_TOKEN secret.
-See PERSISTENCE_SETUP.txt for backup/restore details.
-
-COMPANION 2 UPDATE
-Preserve the entire existing persistent /data volume, GAIA_DATA path and
-GAME_BRIDGE_TOKEN. Website version 4.4 uses /website-services and authenticated
-text mailbox routes. Game release stays 0.0.43; v43 client geometry required.
-/health supports query parameters, reports websiteIntegration:2 and
-persistenceVersion:1. Read RECOVERY.txt before attempting character recovery.
+Website 5.5 companion bridge and privacy rules are retained. The code does
+not modify persisted schema or force relocation; old positions stay valid.
+Existing v43 movement clients negotiate v2 and keep their previous physics.
+The launcher should be published at version 0.0.44 after the realm is ready.
+See PERSISTENCE_SETUP.txt and RECOVERY.txt for backup/restore details.
