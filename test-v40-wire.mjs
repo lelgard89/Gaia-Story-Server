@@ -12,7 +12,7 @@ async function post(route,b,token){const r=await fetch(base+route,{method:'POST'
 const version={worldVersion:5,explorationVersion:7},mine=b=>b.players.find(p=>p.id===b.self);
 try{
  for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok)break;}catch{}await sleep(50);}
- const h=await (await fetch(base+'/health')).json();assert.equal(h.release,'0.0.45');assert.equal(h.explorationVersion,7);
+ const h=await (await fetch(base+'/health')).json();assert.equal(h.release,'0.0.44');assert.equal(h.explorationVersion,7);
  const token=(await post('/login',{user:'Summit',password:pw})).token;assert.ok(token);
  assert.equal((await post('/join',{slot:0,worldVersion:5,explorationVersion:5},token)).status,409);
  let r=await post('/join',{slot:0,...version},token);assert.ok(r.ok);assert.equal(mine(r).foot,cl.bottomId);assert.equal(mine(r).y,f[2]);assert.equal(r.zoneWidth,m.width);
