@@ -37,7 +37,14 @@ export function createFashionService({db,save,clock=Date.now}){
    return {ok:true,message:b.action==='equip'?'Appearance equipped.':'Appearance removed.'};
   }
   if(b.action!=='buy'&&b.action!=='gift')return fail('Unknown cosmetic action.');
+  const web=b.action==='buy'&&b.websitePurchase===true;
+  if(web){
+   if(typeof b.request_id!=='string'||!/^[a-f0-9]{32}$/.test(b.request_id)||!Number.isInteger(b.expected_price)||b.expected_price<0||b.expected_price>10000)return fail('Invalid website purchase.');
+   const prior=w.history.find(h=>h.request_id===b.request_id);
+   if(prior)return prior.action==='buy'&&prior.id===b.id&&prior.price===b.expected_price&&w.owned.includes(b.id)?{ok:true,message:'Already confirmed.'}:fail('Purchase key conflict.');
+  }
   const o=offer(d);if(!o.available)return fail('Not in the current rotation.');
+  if(web&&o.price!==b.expected_price)return fail('Price changed.');
   let recipient=a,receiver=user;
   if(b.action==='gift'){
    if(typeof b.recipient!=='string'||! /^[A-Za-z0-9_]{3,16}$/.test(b.recipient))return fail('Enter a recipient character name.');
@@ -50,10 +57,10 @@ export function createFashionService({db,save,clock=Date.now}){
   const oldSender=structuredClone(w),oldReceiver=recipient===a?null:recipient.fashion45?structuredClone(recipient.fashion45):undefined;
   const rw=recipient===a?w:(recipient.fashion45??=newWallet());
   w.balance-=o.price;rw.owned.push(b.id);
-  history(w,{action:b.action,id:b.id,price:o.price,...(recipient===a?{}:{recipient:b.recipient})});
+  history(w,{action:b.action,id:b.id,price:o.price,...(web?{request_id:b.request_id}:{}),...(recipient===a?{}:{recipient:b.recipient})});
   if(recipient!==a)history(rw,{action:'received',id:b.id,price:0});
   try{save()}catch(e){a.fashion45=oldSender;if(recipient!==a){if(oldReceiver===undefined)delete recipient.fashion45;else recipient.fashion45=oldReceiver}throw e}
   return {ok:true,message:b.action==='gift'?'Gift delivered.':'Appearance permanently unlocked.'};
  }
- return {ensure,frame,command,publicLook:(user,c)=>cleanLook(lookup(user),c)};
+ return {ensure,frame,command,publicOffers:offers,publicLook:(user,c)=>cleanLook(lookup(user),c)};
 }

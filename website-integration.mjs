@@ -1,3 +1,4 @@
+import {fashion59Bridge} from './website-fashion59.mjs';
 /** Gaia Story read-only companion integration. Website authentication is independent.
  * Link codes are one-use, 5-minute, 128-bit, held only in memory as SHA-256.
  * Persist only a revocable random opaque identifier on the game account.
@@ -50,7 +51,7 @@ export function createWebsiteIntegration({db,players,save,body,authenticate,heal
    stats:Object.fromEntries(['atk','armor','hp','mp','crit'].map(k=>[k,Number.isFinite(stats[k])?stats[k]:0])),titles,quests};
  }
  return async function handle(req,res){
-  if(!['/website-code','/website-revoke','/website-claim','/website-character','/website-metrics','/website-services','/website-mail-deliver','/website-inbox','/website-mail-delete','/website-privacy','/website-companion57','/website-catalog57','/website-season57','/website-season-privacy57','/website-fashion45'].includes(req.url))return false;
+  if(!['/website-code','/website-revoke','/website-claim','/website-character','/website-metrics','/website-services','/website-mail-deliver','/website-inbox','/website-mail-delete','/website-privacy','/website-companion57','/website-catalog57','/website-season57','/website-season-privacy57','/website-fashion45','/website-fashion59-catalog','/website-fashion59-account','/website-fashion59-purchase'].includes(req.url))return false;
   if(req.method!=='POST'){json(res,405,{ok:false,message:'Method not allowed.'});return true;}
   if(!secret()){json(res,503,{ok:false,message:'Companion integration is not configured.'});return true;}
   if(['/website-code','/website-revoke','/website-inbox','/website-mail-delete'].includes(req.url)){
@@ -69,6 +70,7 @@ export function createWebsiteIntegration({db,players,save,body,authenticate,heal
   }
   if(!authorized(req)){json(res,401,{ok:false,message:'Bridge authentication required.'});return true;}
   const b=await body(req);prune();
+  if(req.url.startsWith('/website-fashion59-'))return fashion59Bridge({fashion,health,accountFor,body,json,req,res,b});
   if(req.url==='/website-fashion45'){
    const pair=hex(b.link_id,64)&&accountFor(b.link_id);if(!pair||!fashion){json(res,404,{ok:false,message:'Game link unavailable.'});return true;}
    const result=fashion.command(pair.user,b,{admin:b.websiteAdmin===true});json(res,200,result);return true;

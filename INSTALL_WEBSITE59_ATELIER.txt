@@ -1,0 +1,9 @@
+GAIA STORY ALPHA v0.0.45 — WEBSITE 5.9 ATELIER COMPANION SERVER
+This is the original complete v45 itemization/fashion server with:
+- website-fashion59.mjs (new authenticated catalog/account/purchase bridge)
+- fashion.mjs (optional web expected-price and persisted replay protection)
+- website-integration.mjs (new routes)
+All original v45 native game features and persistent wallet remain intact.
+Deploy to your existing Railway service, same /data volume, existing secrets.
+Do not replace or initialize the database. Preserve GAME_BRIDGE_TOKEN.
+Use the expanded GaiaStory-Website-5.9-Fashion-Atelier.zip.
