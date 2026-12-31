@@ -1,0 +1,191 @@
+GAIA STORY WEBSITE 6.0 — PLAYER CENTER & ORGANIZED EXPERIENCE
+December 28, 2026 | Compatible with Gaia Story Alpha game v0.0.45
+
+START HERE
+This is the complete Website 5.9.1 baseline plus the 6.0 additions.
+It preserves the Fashion Atelier and corrected dressing-room renderer, launcher
+integration, all previous pages and existing Cloudflare D1 records.
+There are now 71 HTML pages, with one organization system for 68 ordinary
+pages. Three focused callback/offline pages intentionally have no menu.
+The release uses your original Gaia Story art and anime-fantasy interface.
+
+FILES
+  GaiaStory-Website-6.0-Player-Center.zip   — complete Cloudflare Pages source
+  Gaia_Story_Server_v45_Website60_Companion.zip — complete compatible realm
+  This guide
+Game client and launcher do not need a rebuild for this website-only update.
+You must update your existing Railway realm as well as the website.
+
+1. BACK UP FIRST — NEVER WIPE YOUR DATABASE
+- Retain your current source and verify that Railway still uses your original
+  persistent /data volume (GAIA_DATA=/data). Retain a private copy of
+  world.json and existing backups. Stop the realm before copying the live
+  world file or use your existing consistent snapshot routine.
+- Retain existing Railway variables and Cloudflare account/database/R2 bindings.
+- Do not set GAIA_ALLOW_NEW_WORLD=1 for an existing realm.
+- Deploy.bat exports the existing remote D1 database to
+  %USERPROFILE%\GaiaStoryBackups before additive migrations. Keep that SQL
+  private: it contains sensitive website account data. Do not publish it.
+- The existing Cloudflare D1 database stores website accounts; the existing
+  Railway /data/world.json stores game accounts and gameplay.
+  The new website does not create a duplicate game-account database.
+
+2. RAILWAY REALM UPDATE
+- Extract the full companion server into a NEW local folder, then update
+  the source for your EXISTING Railway service (same project, same service,
+  same volume, existing environment settings); don't upload /data contents
+  with your source. Use the same npm start command and Node 20+.
+- Preserve GAME_BRIDGE_TOKEN exactly as already configured. Do not expose it.
+- Optional marketplace: set GAIA_MARKET60=1 only after basic testing.
+  Trading is disabled by default. You can turn it off without removing data.
+- Optional protected recovery console:
+  Generate a new random 64-character lowercase hex secret on your own
+  computer (e.g. OpenSSL: openssl rand -hex 32). Save the same secret as
+  GAIA_RECOVERY_TOKEN in Railway Variables AND as a Cloudflare Pages
+  production secret. Do not put it in wrangler.toml, source, chat or a URL.
+- Optional encrypted full-world export:
+  Generate a DIFFERENT random 64-character lowercase hex key. Save it as
+  GAIA_BACKUP_ENCRYPTION_KEY in Railway ONLY. Keep a private, independent
+  copy in a password manager or secure offline storage. If you lose this key,
+  encrypted backup files cannot be decrypted. Never enter it on the website.
+- Leave GAIA_WEB_ADMIN_WRITES unset for ordinary operation. This setting
+  gates account edits/restores, not inspection and backup creation.
+- Redeploy the realm. In its /health JSON, verify release 0.0.45,
+  websitePlayer:60, storageMode:railway-volume, and normal population/health.
+  Do not continue if account data disappeared or an empty database starts.
+
+3. CLOUDFLARE PAGES WEBSITE
+- Extract the entire website ZIP to a new folder (e.g.
+  GaiaStory-Website-6.0), not on top of an old deployment folder. Keep old
+  source archives separate to avoid refreshing game reference data from
+  outdated sources. Keep your existing locally managed config/secrets.
+- Run Deploy.bat from the extracted root. Windows may display "Deploy"
+  with file type Windows Batch File. It performs D1 backup, migrations
+  (including 0060_player_center.sql) and Cloudflare Pages deployment.
+- Log in to your existing Wrangler account if prompted locally.
+- The script uses the original gaiastory project and gaiastory-db D1 binding.
+  It stops if backup or migration fails. Do not bypass those checks.
+- If you already configured recovery, confirm GAIA_RECOVERY_TOKEN exists in
+  Pages production settings. It must match Railway exactly.
+- Deploy-Visual-Only.bat is included for SUBSEQUENT visual-only deployments.
+  Do not use it for the first 6.0 install because the D1 migration is required.
+- Open https://gaiastory.pages.dev/api/health and verify
+  website_version: "6.0", player_center_schema:true and existing schema flags.
+- Visit https://gaiastory.pages.dev/ and refresh using Ctrl+F5.
+
+4. WHAT IS NEW AND WHERE TO FIND IT
+Home: five organized menu groups, quick access hub and searchable All tools.
+  /player-center.html — live linked account dashboard. Gear, inventory,
+    actual base-stat upgrade suggestions, skill/talent ranks, quest status,
+    daily quests, materials, account-wide collections and character titles,
+    kill activity, exploration progress, character comparison, private
+    preferences and downloadable private gameplay summary.
+    History begins with the first successful refresh; up to 90 days of daily
+    observations (no invented prior values).
+  /marketplace.html — fixed-price listings, escrow, transactions, recent
+    sales & mean unit prices, optional maximum-price watchlist.
+    Both seller and buyer must be logged out of the game to trade.
+    Price is total gold for the listed stack. Seller character name is
+    public on the listing. Cosmetics, locked and socketed items cannot be
+    traded. Cancellation returns escrow if capacity allows. User actions
+    are checked on the real realm, not simulated by the browser.
+    Watchlist checks loaded listings when refreshed; no push notification
+    or competitive bidding/auction timer is implemented.
+  /world-codex.html — searchable item (759 real v45 items), quest, region,
+    monster, title, landmark and cache reference. Monster data uses the
+    existing v43 reference and is marked accordingly.
+  /community-center.html — existing published event calendar, opt-in monthly
+    realm monster ranking and links to guild, recruitment, guides, community
+    competitions, polls and social features. Uses the existing website guild
+    system, not a new native in-game guild simulator.
+  /site-directory.html — searchable index of all 71 pages with admin-only
+    destinations hidden from ordinary users.
+  /realm-admin.html — protected Realm Recovery Center. Inspect actual game
+    accounts, character progress, gear, inventory and cosmetic ownership,
+    server snapshot list, checksum verification and edit audit. Separate
+    from website account management in /admin.html.
+Existing portal, forums, guild recruitment/ranking, live companion,
+notifications, fashion, armory, launcher, Discord, guides and reporting remain.
+No new mount/pet or comprehensive crafting system has been invented; the
+dashboard exposes the actual material counters and existing game data.
+
+5. USING REALM RECOVERY CENTER
+- Log into the WEBSITE as a verified administrator. Ordinary players and
+  moderators cannot call the recovery API. Configure the matching recovery
+  token (section 2). For writes, backup creation, and encrypted export,
+  enable two-factor authentication in Account > Security.
+- Use "Inspect" for a game account. No password hashes, salts, login tokens
+  or game access secrets are displayed. View actual gameplay information.
+- Create backup, verify its SHA-256 and account count, then use Encrypted
+  export if configured. Full encrypted snapshots include the underlying world
+  database and therefore must be kept private.
+- The game server retains up to 48 hourly /data/backups snapshots plus manual
+  snapshots subject to the same retention limit. Those copies share the local
+  volume: regularly export protected snapshots to an independent secure
+  location in case the Railway volume itself fails.
+- To EDIT a real account or restore older gameplay, schedule maintenance.
+  Set GAIA_MAINTENANCE=1 and GAIA_WEB_ADMIN_WRITES=1 on Railway, restart,
+  verify maintenance and zero connected players, and keep the realm closed.
+  Select an account; provide the exact account name and an explicit reason.
+  Every mutation takes a verified pre-change checkpoint. Staff audit records
+  show actor, operation and recovery checkpoint. Edits cover level/XP/gold,
+  inventory counts, and appearance ownership. Restore copies saved character
+  and fashion progression and mail into the EXISTING account without altering
+  current credentials, role or website link. No destructive delete button.
+- Active escrow blocks edits/restores; restores are also restricted if any
+  marketplace transaction has changed since the backup. Reconcile such
+  cases offline rather than duplicating transferred inventory/gold.
+- Turn GAIA_WEB_ADMIN_WRITES back off and remove maintenance when done.
+- A missing entire account, lost volume, or earlier whole-world recovery
+  is NOT a browser one-click operation. Use the offline recovery procedure.
+
+6. OFFLINE FULL-WORLD RECOVERY (ONLY IF NEEDED)
+- Stop the realm and make a private copy of any surviving world.json and
+  backups. Never replace an active database.
+- Use the supplied decrypt-world-backup.mjs in the companion server folder.
+  On a trusted local computer set GAIA_BACKUP_ENCRYPTION_KEY in the process
+  environment securely to the original key (do not paste it into public logs).
+  Run:
+     node decrypt-world-backup.mjs snapshot.encrypted.json recovered-world.json
+  Use your actual exported snapshot filename. The script authenticates the
+  encrypted data, verifies SHA-256 and checks its world structure. It writes
+  ONLY to a new output filename and refuses to overwrite an existing file.
+- Inspect the recovered private file and test a copy in a private temporary
+  local realm. A whole-world restore rolls back everything including market
+  history and all accounts; reconcile later transactions and website links
+  before replacing the stopped production world's private file.
+  Keep a separate copy of the previous production file and the archived
+  snapshot. Restore the correct owning permission, restart in maintenance,
+  inspect records, then reopen when verified.
+- Website export is capped at 4 MiB unencrypted input. For larger worlds use
+  the server's private offline snapshot transfer instead.
+
+7. TEST CHECKLIST AFTER DEPLOYMENT
+[ ] Existing website login, Alpha accounts, MFA and launcher still work.
+[ ] Existing game accounts and characters remain on the same Railway volume.
+[ ] Homepage menu and All tools search work on desktop and mobile.
+[ ] Player Center links to real game account, shows real inventory/progress.
+[ ] Avatar try-on still aligns correctly; actual gear preview uses standard
+    mannequin (not an exact live screenshot of each character).
+[ ] Fashion Atelier, item detail, compare and wardrobe still work.
+[ ] World Codex search and item details open correctly.
+[ ] Community calendar and opt-in seasonal leaderboard display real data.
+[ ] Use TWO disposable test accounts: list a spare unlocked item offline,
+    purchase it with the other offline character, check exact gold/item
+    changes in-game; cancel a second listing. Do not use valuable real items.
+[ ] Non-admin cannot read protected records. Admin can inspect and verify backup.
+[ ] Enable MFA, create and export encrypted test snapshot, decrypt to a NEW
+    offline file. Use a disposable account for edit/restore maintenance test.
+[ ] Re-disable write mode and confirm ordinary live game login.
+
+BUILD VERIFICATION
+Local integration: 36 Website 6.0 end-to-end API assertions on actual
+v45 realm functions, real SQLite (D1-equivalent test adapter) and temp disk.
+Tests cover auth, link isolation, actual escrow sale/cancel, replay rejection,
+gold rollback on failed persistence, MFA, encryption/decryption, restore and
+audit; real realm regression suite passed. Existing website unit/API/DOM
+regression tests passed after using updated fixture and actual local realm.
+71 HTML pages and all internal .html links, site directory coverage, Codex DOM
+search/pagination checked; prior Fashion 5.9.1 renderer and script retained.
+Live production deployment and actual desktop/mobile browser visual testing
+are not performed in this build environment. Run the checklist above.

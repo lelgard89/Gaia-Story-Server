@@ -1,3 +1,4 @@
+import {recordCompanionKill} from './companion-telemetry.mjs';
 import {resetMotion} from "./motion.mjs";
 // Original Gaia Story traversal geometry and server-owned exploration state.
 // All coordinates are world-space feet positions. Platforms are one-way.
@@ -345,6 +346,7 @@ export function questCount(c,q,e=ensureExplore(c)){
  return Math.min(q.need,state.count);
 }
 export function killProgress(p,e){
+ recordCompanionKill(p.c,e);
  if(!p.explore)return;
  const progress=ensureExplore(p.c);
  for(const q of QUESTS){const entry=progress.quests[q.id];if(entry.state===1&&q.zone===e.zone&&(q.kind==='kill'||q.kind==='boss'&&e.boss||q.kind==='rare'&&e.rare))entry.count=Math.min(q.need,entry.count+1);}

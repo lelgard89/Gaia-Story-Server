@@ -179,9 +179,9 @@ export function createCombat({players,save,checkpoint,GROUND=544,WIDTH=2600,rand
    killProgress(p,e);addDrop(p,e,now);
    let item=addReward(p,e,random);
    if((e.boss||e.rare)&&p.c.rpg){
-    const rare=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>d.cat===0&&(e.boss?d.rarity===2:d.rarity>=1&&d.rarity<=Math.max(1,Math.floor(p.c.level/20)))&&usable({...p.c,level:e.boss?Math.max(25,p.c.level):p.c.level},i));
-    const pool=modernLoot(p.c)?rewardCandidates(p.c,e):null;
-    const quality=pool?.filter(({d})=>d.rarity>=1);
+    const rare=ITEMS.map((d,i)=>({d,i})).filter(({d,i})=>(p.itemVersion===1||i<84)&&d.cat===0&&(e.boss?d.rarity===2:d.rarity>=1&&d.rarity<=Math.max(1,Math.floor(p.c.level/20)))&&usable({...p.c,level:e.boss?Math.max(25,p.c.level):p.c.level},i));
+    const pool=modernLoot(p.c)?rewardCandidates(p.c,{...e,zone:zoneOf(p)},-1,p.itemVersion===1):null;
+    const local=pool?.filter(({d})=>d.id>=100&&d.region===zoneOf(p)&&d.rarity>=1);const quality=local?.length?local:pool?.filter(({d})=>d.rarity>=1);
     const prize=pool?weightedReward(quality.length?quality:pool,random):rare[Math.min(rare.length-1,Math.floor(random()*rare.length))];
     if(prize&&addItem(p.c,prize.i)){event('pickup',p.x,p.y,1,{owner:key(p),text:prize.d.label});}
    }

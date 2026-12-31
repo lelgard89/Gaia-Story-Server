@@ -45,6 +45,7 @@ export function createAdmin({db,save,checkpointAll,disconnect,passwordHash,revok
    if(b.action==='account'){
     if(!['player','gm'].includes(b.role)||typeof b.disabled!=='boolean'||!safe(b.username)){invalid(res,'Invalid username, role or status.');return true;}
     const next=b.username.toLowerCase();
+    if(next!==user&&db.market60?.rows.some(r=>r.state==='open'&&r.seller===user)){invalid(res,'Cancel active market listings before renaming the account.',409);return true;}
     if(next!==user&&Object.hasOwn(db.accounts,next)){invalid(res,'Username already taken.',409);return true;}
     checkpointAll();disconnect(user);revokeRemember(a);
     const before={role:a.role||'player',disabled:!!a.disabled};a.role=b.role;a.disabled=b.disabled;if(b.clearMute===true)a.mutedUntil=0;
@@ -62,7 +63,7 @@ export function createAdmin({db,save,checkpointAll,disconnect,passwordHash,revok
     if(!integer(b.slot,0,2)||!a.characters[b.slot]||!safe(b.name)||!integer(b.level,1,200)||!integer(b.xp,0,b.level*100-1)||!integer(b.gold,0,1000000000)||!plainTitle(b.customTitle)){
      invalid(res,'Invalid character name, level, XP, gold or title. Titles cannot imitate staff.');return true;
     }
-    const c=a.characters[b.slot];if(Object.values(db.accounts).some(ac=>ac.characters.some(q=>q!==c&&q.name.toLowerCase()===b.name.toLowerCase()))){invalid(res,'Character name already taken.',409);return true;}
+    const c=a.characters[b.slot];if(db.market60?.rows.some(r=>r.state==='open'&&r.seller===user)){invalid(res,'Cancel active market listings before editing this character.',409);return true;}if(Object.values(db.accounts).some(ac=>ac.characters.some(q=>q!==c&&q.name.toLowerCase()===b.name.toLowerCase()))){invalid(res,'Character name already taken.',409);return true;}
     checkpointAll();disconnect(user);revokeRemember(a);
     const before={name:c.name,level:c.level,xp:c.xp,gold:c.gold,customTitle:c.customTitle||''};
     c.name=b.name;c.level=b.level;c.xp=b.xp;c.gold=b.gold;c.customTitle=b.customTitle.trim();

@@ -13,8 +13,8 @@ export function openStore(env=process.env){
  const db=exists?validate(JSON.parse(fs.readFileSync(file,'utf8'))):{accounts:{},usedInvites:[]};
  fs.mkdirSync(backups,{recursive:true,mode:0o700});
  function atomic(target,body){const temp=target+'.tmp';const fd=fs.openSync(temp,'w',0o600);try{fs.writeFileSync(fd,body);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}fs.renameSync(temp,target);const d=fs.openSync(path.dirname(target),'r');try{fs.fsyncSync(d);}finally{fs.closeSync(d);}}
- function backup(){const body=fs.readFileSync(file,'utf8');validate(JSON.parse(body));const name='world-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';atomic(path.join(backups,name),body);const files=fs.readdirSync(backups).filter(n=>/^world-.*\.json$/.test(n)).sort();for(const n of files.slice(0,-48))fs.unlinkSync(path.join(backups,n));}
+ function backup(){const body=fs.readFileSync(file,'utf8');validate(JSON.parse(body));let stamp=Date.now(),name;do{name='world-'+new Date(stamp++).toISOString().replace(/[:.]/g,'-')+'.json';}while(fs.existsSync(path.join(backups,name)));atomic(path.join(backups,name),body);const files=fs.readdirSync(backups).filter(n=>/^world-.*\.json$/.test(n)).sort();for(const n of files.slice(0,-48))fs.unlinkSync(path.join(backups,n));return name;}
  function save(){atomic(file,JSON.stringify(validate(db)));}
  if(exists)backup();else save();
- return {db,save,backup,mode:railway?'railway-volume':'local-file'};
+ return {db,save,backup,dir,mode:railway?'railway-volume':'local-file'};
 }
